@@ -1,0 +1,18 @@
+# secrets
+.env
+data/storage.key
+# data, weights, datasets, evaluations raw outputs
+data/*
+!data/evaluations/
+data/evaluations/*.raw.*
+# python
+__pycache__/
+*.pyc
+backend/.venv/
+.pytest_cache/
+.ruff_cache/
+# node
+frontend/node_modules/
+frontend/.next/
+frontend/next-env.d.ts
+*.tsbuildinfo

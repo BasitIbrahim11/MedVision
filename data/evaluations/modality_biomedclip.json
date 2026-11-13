@@ -1,0 +1,248 @@
+{
+  "generated_at": "2026-11-08T18:34:47+00:00",
+  "environment": {
+    "python": "3.12.3",
+    "torch": "2.11.0+cu128",
+    "device": "NVIDIA GeForce RTX 4070",
+    "platform": "Linux-7.0.0-42-generic-x86_64-with-glibc2.39"
+  },
+  "model_id": "biomedclip-modality",
+  "task": "Zero-shot modality recognition (14 prompt classes)",
+  "dataset": "Public images from Montgomery, LUNA16, MSD BrainTumour, MedMNIST v2 and bundle samples",
+  "independent_of_training_data": false,
+  "n": 1772,
+  "metrics": {
+    "macro_top1_accuracy": 0.9464,
+    "macro_agreement_rule_pass_rate": 0.9869,
+    "top1_CXR": 1.0,
+    "top1_CT": 0.805,
+    "top1_MR": 0.825,
+    "top1_US": 0.9744,
+    "top1_FUNDUS": 1.0,
+    "top1_DERM": 1.0,
+    "top1_MICRO": 1.0,
+    "top1_PATH": 0.86,
+    "top1_OCT": 1.0,
+    "top1_MG": 1.0
+  },
+  "notes": [
+    "BiomedCLIP was trained on PubMed Central figures; some public datasets' images may appear in publications, so this is not guaranteed to be held-out data.",
+    "MedMNIST images are low resolution (64-224 px); MR slices are from the BraTS-derived MSD set only.",
+    "In the app the CLIP result only validates the declared/DICOM modality; it never selects a model."
+  ],
+  "acceptance_rule_sweep": {
+    "0.0": {
+      "true_acceptance": {
+        "CXR": 1.0,
+        "CT": 0.935,
+        "MR": 0.96,
+        "US": 1.0,
+        "FUNDUS": 1.0,
+        "DERM": 1.0,
+        "MICRO": 1.0,
+        "PATH": 1.0,
+        "OCT": 1.0,
+        "MG": 1.0
+      },
+      "false_acceptance_as_CXR": 0.0057,
+      "false_acceptance_as_CT": 0.1527
+    },
+    "0.05": {
+      "true_acceptance": {
+        "CXR": 1.0,
+        "CT": 0.93,
+        "MR": 0.945,
+        "US": 0.9936,
+        "FUNDUS": 1.0,
+        "DERM": 1.0,
+        "MICRO": 1.0,
+        "PATH": 1.0,
+        "OCT": 1.0,
+        "MG": 1.0
+      },
+      "false_acceptance_as_CXR": 0.0,
+      "false_acceptance_as_CT": 0.007
+    },
+    "0.1": {
+      "true_acceptance": {
+        "CXR": 1.0,
+        "CT": 0.91,
+        "MR": 0.935,
+        "US": 0.9936,
+        "FUNDUS": 1.0,
+        "DERM": 1.0,
+        "MICRO": 1.0,
+        "PATH": 1.0,
+        "OCT": 1.0,
+        "MG": 1.0
+      },
+      "false_acceptance_as_CXR": 0.0,
+      "false_acceptance_as_CT": 0.0064
+    },
+    "0.2": {
+      "true_acceptance": {
+        "CXR": 1.0,
+        "CT": 0.87,
+        "MR": 0.9,
+        "US": 0.9872,
+        "FUNDUS": 1.0,
+        "DERM": 1.0,
+        "MICRO": 1.0,
+        "PATH": 0.995,
+        "OCT": 1.0,
+        "MG": 1.0
+      },
+      "false_acceptance_as_CXR": 0.0,
+      "false_acceptance_as_CT": 0.0019
+    },
+    "0.3": {
+      "true_acceptance": {
+        "CXR": 1.0,
+        "CT": 0.815,
+        "MR": 0.885,
+        "US": 0.9808,
+        "FUNDUS": 1.0,
+        "DERM": 1.0,
+        "MICRO": 1.0,
+        "PATH": 0.995,
+        "OCT": 1.0,
+        "MG": 1.0
+      },
+      "false_acceptance_as_CXR": 0.0,
+      "false_acceptance_as_CT": 0.0013
+    },
+    "0.5": {
+      "true_acceptance": {
+        "CXR": 1.0,
+        "CT": 0.805,
+        "MR": 0.825,
+        "US": 0.9744,
+        "FUNDUS": 1.0,
+        "DERM": 1.0,
+        "MICRO": 1.0,
+        "PATH": 0.995,
+        "OCT": 1.0,
+        "MG": 1.0
+      },
+      "false_acceptance_as_CXR": 0.0,
+      "false_acceptance_as_CT": 0.0006
+    }
+  },
+  "deployed_min_prob_for_second_rank": 0.05,
+  "per_modality": {
+    "CXR": {
+      "n": 200,
+      "top1_accuracy": 1.0,
+      "agreement_rule_pass_rate": 1.0,
+      "wrongly_accepted_as_CXR": null,
+      "wrongly_accepted_as_CT": 0.0
+    },
+    "CT": {
+      "n": 200,
+      "top1_accuracy": 0.805,
+      "agreement_rule_pass_rate": 0.93,
+      "wrongly_accepted_as_CXR": 0.0,
+      "wrongly_accepted_as_CT": null
+    },
+    "MR": {
+      "n": 200,
+      "top1_accuracy": 0.825,
+      "agreement_rule_pass_rate": 0.945,
+      "wrongly_accepted_as_CXR": 0.0,
+      "wrongly_accepted_as_CT": 0.055
+    },
+    "US": {
+      "n": 156,
+      "top1_accuracy": 0.9744,
+      "agreement_rule_pass_rate": 0.9936,
+      "wrongly_accepted_as_CXR": 0.0,
+      "wrongly_accepted_as_CT": 0.0
+    },
+    "FUNDUS": {
+      "n": 200,
+      "top1_accuracy": 1.0,
+      "agreement_rule_pass_rate": 1.0,
+      "wrongly_accepted_as_CXR": 0.0,
+      "wrongly_accepted_as_CT": 0.0
+    },
+    "DERM": {
+      "n": 200,
+      "top1_accuracy": 1.0,
+      "agreement_rule_pass_rate": 1.0,
+      "wrongly_accepted_as_CXR": 0.0,
+      "wrongly_accepted_as_CT": 0.0
+    },
+    "MICRO": {
+      "n": 200,
+      "top1_accuracy": 1.0,
+      "agreement_rule_pass_rate": 1.0,
+      "wrongly_accepted_as_CXR": 0.0,
+      "wrongly_accepted_as_CT": 0.0
+    },
+    "PATH": {
+      "n": 200,
+      "top1_accuracy": 0.86,
+      "agreement_rule_pass_rate": 1.0,
+      "wrongly_accepted_as_CXR": 0.0,
+      "wrongly_accepted_as_CT": 0.0
+    },
+    "OCT": {
+      "n": 200,
+      "top1_accuracy": 1.0,
+      "agreement_rule_pass_rate": 1.0,
+      "wrongly_accepted_as_CXR": 0.0,
+      "wrongly_accepted_as_CT": 0.0
+    },
+    "MG": {
+      "n": 16,
+      "top1_accuracy": 1.0,
+      "agreement_rule_pass_rate": 1.0,
+      "wrongly_accepted_as_CXR": 0.0,
+      "wrongly_accepted_as_CT": 0.0
+    }
+  },
+  "confusion": {
+    "CXR": {
+      "CXR": 200
+    },
+    "CT": {
+      "CT": 161,
+      "MICRO": 5,
+      "MR": 28,
+      "NONMED": 1,
+      "PT": 3,
+      "US": 2
+    },
+    "MR": {
+      "CT": 1,
+      "MICRO": 2,
+      "MR": 165,
+      "NONMED": 3,
+      "PT": 29
+    },
+    "US": {
+      "MG": 4,
+      "US": 152
+    },
+    "FUNDUS": {
+      "FUNDUS": 200
+    },
+    "DERM": {
+      "DERM": 200
+    },
+    "MICRO": {
+      "MICRO": 200
+    },
+    "PATH": {
+      "DERM": 1,
+      "MICRO": 27,
+      "PATH": 172
+    },
+    "OCT": {
+      "OCT": 200
+    },
+    "MG": {
+      "MG": 16
+    }
+  }
+}

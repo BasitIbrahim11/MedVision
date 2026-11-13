@@ -1,0 +1,121 @@
+# MedVision stack.
+#   docker compose build          build the backend and frontend images
+#   docker compose up -d          start everything (http://127.0.0.1:3000)
+#   docker compose down           stop (database / vector / queue volumes are kept)
+#   docker compose down -v        stop AND delete those volumes (users, studies, analyses, knowledge index)
+#   Development with native processes: docker compose up -d postgres redis qdrant
+# Infrastructure ports are bound to 127.0.0.1 only. The app containers use host
+# networking so they can reach Ollama, which listens on the host loopback (11434).
+name: medvision
+
+x-app-env: &app-env
+  MEDVISION_ENV: ${MEDVISION_ENV:-production}
+  MEDVISION_DATABASE_URL: postgresql+psycopg://medvision:${POSTGRES_PASSWORD:-medvision}@127.0.0.1:5432/medvision
+  MEDVISION_REDIS_URL: redis://127.0.0.1:6379/0
+  MEDVISION_QDRANT_URL: http://127.0.0.1:6333
+  MEDVISION_OLLAMA_URL: ${MEDVISION_OLLAMA_URL:-http://127.0.0.1:11434}
+  MEDVISION_DATA_DIR: /data
+  MEDVISION_MODEL_DIR: /data/models
+  MEDVISION_JWT_SECRET: ${MEDVISION_JWT_SECRET:?set MEDVISION_JWT_SECRET in .env}
+  MEDVISION_STORAGE_KEY: ${MEDVISION_STORAGE_KEY:?set MEDVISION_STORAGE_KEY in .env}
+  MEDVISION_RETENTION_DAYS: ${MEDVISION_RETENTION_DAYS:-0}
+  MEDVISION_ALLOW_REGISTRATION: ${MEDVISION_ALLOW_REGISTRATION:-true}
+  MEDVISION_COOKIE_SECURE: ${MEDVISION_COOKIE_SECURE:-false}
+  MEDVISION_NCBI_EMAIL: ${MEDVISION_NCBI_EMAIL:-}
+  MEDVISION_NCBI_API_KEY: ${MEDVISION_NCBI_API_KEY:-}
+  HF_HUB_OFFLINE: "1"
+
+services:
+  postgres:
+    image: postgres:17.6-alpine
+    environment:
+      POSTGRES_USER: medvision
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-medvision}
+      POSTGRES_DB: medvision
+    ports: ["127.0.0.1:5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U medvision"]
+      interval: 5s
+      retries: 20
+    restart: unless-stopped
+
+  redis:
+    image: redis:7.4-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    ports: ["127.0.0.1:6379:6379"]
+    volumes: [redisdata:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 20
+    restart: unless-stopped
+
+  qdrant:
+    image: qdrant/qdrant:v1.15.4
+    ports: ["127.0.0.1:6333:6333"]
+    volumes: [qdrantdata:/qdrant/storage]
+    restart: unless-stopped
+
+  api:
+    build: { context: ., dockerfile: docker/backend.Dockerfile }
+    image: medvision-backend:1.0.0
+    network_mode: host
+    environment: *app-env
+    command: ["uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", "8000", "--workers", "2"]
+    volumes: ["./data:/data"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      qdrant: { condition: service_started }
+    restart: unless-stopped
+
+  worker-vision:
+    image: medvision-backend:1.0.0
+    pull_policy: never  # built locally by the api service
+    network_mode: host
+    environment: *app-env
+    command: ["python", "-m", "app.worker", "vision"]
+    volumes: ["./data:/data"]
+    healthcheck:  # the worker is healthy when it is registered in Redis for its queue
+      test: ["CMD", "python", "-c", "import sys; from redis import Redis; from rq import Worker; sys.exit(0 if any('vision' in w.queue_names() for w in Worker.all(connection=Redis.from_url('redis://127.0.0.1:6379/0'))) else 1)"]
+      interval: 30s
+      timeout: 10s
+      start_period: 30s
+    depends_on: [api]
+    deploy:
+      resources:
+        reservations:
+          devices: [{ driver: nvidia, count: 1, capabilities: [gpu] }]
+    restart: unless-stopped
+
+  worker-llm:
+    image: medvision-backend:1.0.0
+    pull_policy: never  # built locally by the api service
+    network_mode: host
+    environment: *app-env
+    command: ["python", "-m", "app.worker", "llm"]
+    volumes: ["./data:/data"]
+    healthcheck:  # the worker is healthy when it is registered in Redis for its queue
+      test: ["CMD", "python", "-c", "import sys; from redis import Redis; from rq import Worker; sys.exit(0 if any('llm' in w.queue_names() for w in Worker.all(connection=Redis.from_url('redis://127.0.0.1:6379/0'))) else 1)"]
+      interval: 30s
+      timeout: 10s
+      start_period: 30s
+    depends_on: [api]
+    restart: unless-stopped
+
+  frontend:
+    build: { context: ./frontend, dockerfile: ../docker/frontend.Dockerfile }
+    image: medvision-frontend:1.0.0
+    network_mode: host
+    environment:
+      MEDVISION_API_URL: http://127.0.0.1:8000
+      PORT: "3000"
+      HOSTNAME: 127.0.0.1
+    depends_on: [api]
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  redisdata:
+  qdrantdata:

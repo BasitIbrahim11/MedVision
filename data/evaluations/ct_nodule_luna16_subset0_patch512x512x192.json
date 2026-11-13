@@ -1,0 +1,867 @@
+{
+  "generated_at": "2026-11-09T11:24:11+00:00",
+  "environment": {
+    "python": "3.12.3",
+    "torch": "2.11.0+cu128",
+    "device": "NVIDIA GeForce RTX 4070",
+    "platform": "Linux-7.0.0-42-generic-x86_64-with-glibc2.39"
+  },
+  "model_id": "monai-lung-nodule-retinanet",
+  "task": "Lung nodule detection (FROC, LUNA16 hit criterion)",
+  "configuration": {
+    "sliding_window_patch": [
+      512,
+      512,
+      192
+    ],
+    "role_in_medvision": "default when the GPU has room"
+  },
+  "dataset": "LUNA16 subset0 (= bundle fold-0 validation split + nodule-free scans)",
+  "dataset_url": "https://zenodo.org/records/3723295",
+  "independent_of_training_data": true,
+  "n": 89,
+  "metrics": {
+    "scans": 89,
+    "nodules": 112,
+    "cpm": 0.8176,
+    "froc_sensitivity_at_fp_per_scan": {
+      "0.125": 0.7321,
+      "0.25": 0.7768,
+      "0.5": 0.8036,
+      "1": 0.8393,
+      "2": 0.8571,
+      "4": 0.8571,
+      "8": 0.8571
+    },
+    "at_display_threshold_0.5": {
+      "sensitivity": 0.8393,
+      "false_positives_per_scan": 1.169
+    },
+    "at_candidate_threshold_0.3": {
+      "sensitivity": 0.8482,
+      "false_positives_per_scan": 1.809
+    },
+    "max_sensitivity_at_score_0.02": 0.8571,
+    "mean_seconds_per_scan": 25.85,
+    "detections_ignored_on_excluded_findings": 325,
+    "scan_level_at_0.5": {
+      "definition": "scan positive if any detection (excluded findings ignored) scores >= 0.5; reference positive if the scan has >= 1 LUNA16 nodule (>= 3 mm, >= 3 of 4 readers)",
+      "positives": 67,
+      "negatives": 22,
+      "sensitivity": 0.9851,
+      "specificity": 0.5909,
+      "accuracy": 0.8876,
+      "auroc_max_detection_score": 0.9763
+    },
+    "nodule_free_scans": 22,
+    "detections_per_nodule_free_scan_at_0.5": 0.818
+  },
+  "notes": [
+    "subset0 was never used for training, but it was the authors' validation fold (model selection), so results may be slightly optimistic relative to truly external data.",
+    "Inference used MedVision's adapter (resample 0.703x0.703x1.25 mm, HU window [-1024, 300], AMP on GPU).",
+    "Sensitivity counts each reference nodule once. As in the official LUNA16 script, detections on excluded findings (annotations_excluded.csv: < 3 mm or < 3 readers) are ignored; all other unmatched detections are false positives."
+  ],
+  "per_scan": [
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.105756658031515062000744821260",
+      "nodules": 0,
+      "detections": 18,
+      "hits": 0,
+      "device": "cuda",
+      "seconds": 46.3,
+      "max_score": 0.9307
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.108197895896446896160048741492",
+      "nodules": 1,
+      "detections": 6,
+      "hits": 1,
+      "device": "cuda",
+      "seconds": 48.8,
+      "max_score": 0.9985
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.109002525524522225658609808059",
+      "nodules": 2,
+      "detections": 7,
+      "hits": 2,
+      "device": "cuda",
+      "seconds": 2.55,
+      "max_score": 0.999
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.111172165674661221381920536987",
+      "nodules": 1,
+      "detections": 7,
+      "hits": 0,
+      "device": "cuda",
+      "seconds": 49.6,
+      "max_score": 0.8078
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.122763913896761494371822656720",
+      "nodules": 0,
+      "detections": 6,
+      "hits": 0,
+      "device": "cuda",
+      "seconds": 4.09,
+      "max_score": 0.8345
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.124154461048929153767743874565",
+      "nodules": 1,
+      "detections": 8,
+      "hits": 1,
+      "device": "cuda",
+      "seconds": 48.97,
+      "max_score": 0.9966
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.126121460017257137098781143514",
+      "nodules": 0,
+      "detections": 5,
+      "hits": 0,
+      "device": "cuda",
+      "seconds": 3.75,
+      "max_score": 0.0917
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.126264578931778258890371755354",
+      "nodules": 1,
+      "detections": 13,
+      "hits": 1,
+      "device": "cuda",
+      "seconds": 15.22,
+      "max_score": 0.9998
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.128023902651233986592378348912",
+      "nodules": 1,
+      "detections": 6,
+      "hits": 1,
+      "device": "cuda",
+      "seconds": 15.27,
+      "max_score": 0.9891
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.129055977637338639741695800950",
+      "nodules": 1,
+      "detections": 22,
+      "hits": 1,
+      "device": "cuda",
+      "seconds": 15.3,
+      "max_score": 0.9877
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.130438550890816550994739120843",
+      "nodules": 1,
+      "detections": 10,
+      "hits": 1,
+      "device": "cuda",
+      "seconds": 14.57,
+      "max_score": 0.97
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.134996872583497382954024478441",
+      "nodules": 4,
+      "detections": 7,
+      "hits": 4,
+      "device": "cuda",
+      "seconds": 49.0,
+      "max_score": 0.9992
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.137763212752154081977261297097",
+      "nodules": 2,
+      "detections": 12,
+      "hits": 1,
+      "device": "cuda",
+      "seconds": 48.03,
+      "max_score": 0.9995
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.138080888843357047811238713686",
+      "nodules": 1,
+      "detections": 22,
+      "hits": 1,
+      "device": "cuda",
+      "seconds": 14.79,
+      "max_score": 0.9272
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.139258777898746693365877042411",
+      "nodules": 1,
+      "detections": 24,
+      "hits": 0,
+      "device": "cuda",
+      "seconds": 3.79,
+      "max_score": 0.4814
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.139713436241461669335487719526",
+      "nodules": 0,
+      "detections": 8,
+      "hits": 0,
+      "device": "cuda",
+      "seconds": 48.73,
+      "max_score": 0.0876
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.141069661700670042960678408762",
+      "nodules": 1,
+      "detections": 9,
+      "hits": 1,
+      "device": "cuda",
+      "seconds": 3.78,
+      "max_score": 0.999
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.144438612068946916340281098509",
+      "nodules": 0,
+      "detections": 3,
+      "hits": 0,
+      "device": "cuda",
+      "seconds": 15.03,
+      "max_score": 0.026
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.146429221666426688999739595820",
+      "nodules": 0,
+      "detections": 20,
+      "hits": 0,
+      "device": "cuda",
+      "seconds": 52.52,
+      "max_score": 0.9759
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.154677396354641150280013275227",
+      "nodules": 1,
+      "detections": 8,
+      "hits": 1,
+      "device": "cuda",
+      "seconds": 49.83,
+      "max_score": 0.9987
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.187451715205085403623595258748",
+      "nodules": 2,
+      "detections": 10,
+      "hits": 2,
+      "device": "cuda",
+      "seconds": 16.03,
+      "max_score": 0.9977
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.188209889686363159853715266493",
+      "nodules": 2,
+      "detections": 19,
+      "hits": 2,
+      "device": "cuda",
+      "seconds": 52.07,
+      "max_score": 0.9984
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.188376349804761988217597754952",
+      "nodules": 4,
+      "detections": 13,
+      "hits": 4,
+      "device": "cuda",
+      "seconds": 50.7,
+      "max_score": 0.9995
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.194440094986948071643661798326",
+      "nodules": 1,
+      "detections": 13,
+      "hits": 1,
+      "device": "cuda",
+      "seconds": 52.05,
+      "max_score": 0.9956
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.194465340552956447447896167830",
+      "nodules": 0,
+      "detections": 3,
+      "hits": 0,
+      "device": "cuda",
+      "seconds": 16.14,
+      "max_score": 0.1758
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.202811684116768680758082619196",
+      "nodules": 1,
+      "detections": 10,
+      "hits": 1,
+      "device": "cuda",
+      "seconds": 55.32,
+      "max_score": 0.9984
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.210837812047373739447725050963",
+      "nodules": 0,
+      "detections": 3,
+      "hits": 0,
+      "device": "cuda",
+      "seconds": 16.51,
+      "max_score": 0.1439
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.213140617640021803112060161074",
+      "nodules": 3,
+      "detections": 14,
+      "hits": 3,
+      "device": "cuda",
+      "seconds": 4.74,
+      "max_score": 0.999
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.216882370221919561230873289517",
+      "nodules": 2,
+      "detections": 32,
+      "hits": 0,
+      "device": "cuda",
+      "seconds": 15.78,
+      "max_score": 0.705
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.219087313261026510628926082729",
+      "nodules": 2,
+      "detections": 25,
+      "hits": 2,
+      "device": "cuda",
+      "seconds": 4.52,
+      "max_score": 0.9961
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.219909753224298157409438012179",
+      "nodules": 2,
+      "detections": 7,
+      "hits": 2,
+      "device": "cuda",
+      "seconds": 15.55,
+      "max_score": 0.9987
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.227962600322799211676960828223",
+      "nodules": 1,
+      "detections": 2,
+      "hits": 1,
+      "device": "cuda",
+      "seconds": 15.45,
+      "max_score": 0.9958
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.231645134739451754302647733304",
+      "nodules": 0,
+      "detections": 16,
+      "hits": 0,
+      "device": "cuda",
+      "seconds": 15.83,
+      "max_score": 0.1931
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.238522526736091851696274044574",
+      "nodules": 0,
+      "detections": 14,
+      "hits": 0,
+      "device": "cuda",
+      "seconds": 15.92,
+      "max_score": 0.8806
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.241570579760883349458693655367",
+      "nodules": 1,
+      "detections": 8,
+      "hits": 1,
+      "device": "cuda",
+      "seconds": 15.74,
+      "max_score": 0.9941
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.249530219848512542668813996730",
+      "nodules": 3,
+      "detections": 18,
+      "hits": 3,
+      "device": "cuda",
+      "seconds": 5.38,
+      "max_score": 0.998
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.250438451287314206124484591986",
+      "nodules": 0,
+      "detections": 8,
+      "hits": 0,
+      "device": "cuda",
+      "seconds": 4.58,
+      "max_score": 0.8867
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.250863365157630276148828903732",
+      "nodules": 1,
+      "detections": 82,
+      "hits": 1,
+      "device": "cuda",
+      "seconds": 56.07,
+      "max_score": 0.9943
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.269689294231892620436462818860",
+      "nodules": 0,
+      "detections": 4,
+      "hits": 0,
+      "device": "cuda",
+      "seconds": 4.79,
+      "max_score": 0.7266
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.272042302501586336192628818865",
+      "nodules": 1,
+      "detections": 10,
+      "hits": 1,
+      "device": "cuda",
+      "seconds": 50.73,
+      "max_score": 0.9918
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.277445975068759205899107114231",
+      "nodules": 2,
+      "detections": 19,
+      "hits": 1,
+      "device": "cuda",
+      "seconds": 51.38,
+      "max_score": 0.9899
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.278660284797073139172446973682",
+      "nodules": 0,
+      "detections": 6,
+      "hits": 0,
+      "device": "cuda",
+      "seconds": 15.4,
+      "max_score": 0.7732
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.280972147860943609388015648430",
+      "nodules": 0,
+      "detections": 9,
+      "hits": 0,
+      "device": "cuda",
+      "seconds": 52.39,
+      "max_score": 0.1524
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.281489753704424911132261151767",
+      "nodules": 1,
+      "detections": 4,
+      "hits": 1,
+      "device": "cuda",
+      "seconds": 4.91,
+      "max_score": 0.9907
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.293757615532132808762625441831",
+      "nodules": 2,
+      "detections": 9,
+      "hits": 1,
+      "device": "cuda",
+      "seconds": 52.23,
+      "max_score": 0.9985
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.294188507421106424248264912111",
+      "nodules": 3,
+      "detections": 19,
+      "hits": 3,
+      "device": "cuda",
+      "seconds": 4.62,
+      "max_score": 0.9951
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.295298571102631191572192562523",
+      "nodules": 2,
+      "detections": 8,
+      "hits": 2,
+      "device": "cuda",
+      "seconds": 12.9,
+      "max_score": 0.9985
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.295420274214095686326263147663",
+      "nodules": 5,
+      "detections": 24,
+      "hits": 1,
+      "device": "cuda",
+      "seconds": 3.75,
+      "max_score": 0.9551
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.302134342469412607966016057827",
+      "nodules": 0,
+      "detections": 5,
+      "hits": 0,
+      "device": "cuda",
+      "seconds": 8.87,
+      "max_score": 0.2588
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.303421828981831854739626597495",
+      "nodules": 1,
+      "detections": 13,
+      "hits": 1,
+      "device": "cuda",
+      "seconds": 51.08,
+      "max_score": 0.9978
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.305858704835252413616501469037",
+      "nodules": 2,
+      "detections": 29,
+      "hits": 2,
+      "device": "cuda",
+      "seconds": 15.72,
+      "max_score": 0.9996
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.310548927038333190233889983845",
+      "nodules": 1,
+      "detections": 8,
+      "hits": 1,
+      "device": "cuda",
+      "seconds": 16.01,
+      "max_score": 0.9967
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.310626494937915759224334597176",
+      "nodules": 0,
+      "detections": 3,
+      "hits": 0,
+      "device": "cuda",
+      "seconds": 4.41,
+      "max_score": 0.4326
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.311981398931043315779172047718",
+      "nodules": 0,
+      "detections": 41,
+      "hits": 0,
+      "device": "cuda",
+      "seconds": 54.12,
+      "max_score": 0.9805
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.313334055029671473836954456733",
+      "nodules": 1,
+      "detections": 3,
+      "hits": 1,
+      "device": "cuda",
+      "seconds": 16.01,
+      "max_score": 0.997
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.313605260055394498989743099991",
+      "nodules": 1,
+      "detections": 3,
+      "hits": 1,
+      "device": "cuda",
+      "seconds": 51.41,
+      "max_score": 0.9461
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.313835996725364342034830119490",
+      "nodules": 1,
+      "detections": 7,
+      "hits": 1,
+      "device": "cuda",
+      "seconds": 15.55,
+      "max_score": 0.9988
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.317087518531899043292346860596",
+      "nodules": 1,
+      "detections": 11,
+      "hits": 1,
+      "device": "cuda",
+      "seconds": 5.03,
+      "max_score": 0.9985
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.323302986710576400812869264321",
+      "nodules": 1,
+      "detections": 11,
+      "hits": 1,
+      "device": "cuda",
+      "seconds": 15.19,
+      "max_score": 0.9989
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.323859712968543712594665815359",
+      "nodules": 2,
+      "detections": 11,
+      "hits": 2,
+      "device": "cuda",
+      "seconds": 4.66,
+      "max_score": 0.9985
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.332453873575389860371315979768",
+      "nodules": 0,
+      "detections": 12,
+      "hits": 0,
+      "device": "cuda",
+      "seconds": 15.24,
+      "max_score": 0.4097
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.333145094436144085379032922488",
+      "nodules": 1,
+      "detections": 14,
+      "hits": 1,
+      "device": "cuda",
+      "seconds": 50.85,
+      "max_score": 0.9995
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.334517907433161353885866806005",
+      "nodules": 3,
+      "detections": 16,
+      "hits": 2,
+      "device": "cuda",
+      "seconds": 14.82,
+      "max_score": 0.998
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.395623571499047043765181005112",
+      "nodules": 1,
+      "detections": 1,
+      "hits": 0,
+      "device": "cuda",
+      "seconds": 49.75,
+      "max_score": 0.9947
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.397062004302272014259317520874",
+      "nodules": 0,
+      "detections": 6,
+      "hits": 0,
+      "device": "cuda",
+      "seconds": 50.93,
+      "max_score": 0.4512
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.404364125369979066736354549484",
+      "nodules": 1,
+      "detections": 4,
+      "hits": 1,
+      "device": "cuda",
+      "seconds": 4.09,
+      "max_score": 0.999
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.417815314896088956784723476543",
+      "nodules": 1,
+      "detections": 7,
+      "hits": 1,
+      "device": "cuda",
+      "seconds": 3.8,
+      "max_score": 0.9922
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.430109407146633213496148200410",
+      "nodules": 3,
+      "detections": 28,
+      "hits": 3,
+      "device": "cuda",
+      "seconds": 16.21,
+      "max_score": 0.9993
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.450501966058662668272378865145",
+      "nodules": 2,
+      "detections": 11,
+      "hits": 1,
+      "device": "cuda",
+      "seconds": 14.68,
+      "max_score": 0.9873
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.511347030803753100045216493273",
+      "nodules": 3,
+      "detections": 17,
+      "hits": 3,
+      "device": "cuda",
+      "seconds": 15.74,
+      "max_score": 0.9998
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.525937963993475482158828421281",
+      "nodules": 1,
+      "detections": 35,
+      "hits": 1,
+      "device": "cuda",
+      "seconds": 51.38,
+      "max_score": 0.8906
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.534006575256943390479252771547",
+      "nodules": 3,
+      "detections": 22,
+      "hits": 3,
+      "device": "cuda",
+      "seconds": 50.66,
+      "max_score": 0.9985
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.534083630500464995109143618896",
+      "nodules": 3,
+      "detections": 11,
+      "hits": 1,
+      "device": "cuda",
+      "seconds": 14.68,
+      "max_score": 0.9998
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.564534197011295112247542153557",
+      "nodules": 0,
+      "detections": 8,
+      "hits": 0,
+      "device": "cuda",
+      "seconds": 52.36,
+      "max_score": 0.2926
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.566816709786169715745131047975",
+      "nodules": 1,
+      "detections": 8,
+      "hits": 1,
+      "device": "cuda",
+      "seconds": 49.71,
+      "max_score": 0.9989
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.621916089407825046337959219998",
+      "nodules": 1,
+      "detections": 3,
+      "hits": 1,
+      "device": "cuda",
+      "seconds": 51.52,
+      "max_score": 0.9996
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.640729228179368154416184318668",
+      "nodules": 1,
+      "detections": 7,
+      "hits": 1,
+      "device": "cuda",
+      "seconds": 15.58,
+      "max_score": 0.999
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.657775098760536289051744981056",
+      "nodules": 0,
+      "detections": 0,
+      "hits": 0,
+      "device": "cuda",
+      "seconds": 14.52,
+      "max_score": 0.0
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.716498695101447665580610403574",
+      "nodules": 1,
+      "detections": 17,
+      "hits": 1,
+      "device": "cuda",
+      "seconds": 3.9,
+      "max_score": 0.9971
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.724251104254976962355686318345",
+      "nodules": 2,
+      "detections": 17,
+      "hits": 2,
+      "device": "cuda",
+      "seconds": 14.98,
+      "max_score": 0.9968
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.752756872840730509471096155114",
+      "nodules": 1,
+      "detections": 2,
+      "hits": 1,
+      "device": "cuda",
+      "seconds": 15.14,
+      "max_score": 0.9994
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.805925269324902055566754756843",
+      "nodules": 1,
+      "detections": 26,
+      "hits": 1,
+      "device": "cuda",
+      "seconds": 51.53,
+      "max_score": 0.9992
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.826812708000318290301835871780",
+      "nodules": 2,
+      "detections": 7,
+      "hits": 2,
+      "device": "cuda",
+      "seconds": 15.04,
+      "max_score": 0.9987
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.832260670372728970918746541371",
+      "nodules": 2,
+      "detections": 14,
+      "hits": 2,
+      "device": "cuda",
+      "seconds": 51.14,
+      "max_score": 0.9993
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.868211851413924881662621747734",
+      "nodules": 3,
+      "detections": 12,
+      "hits": 3,
+      "device": "cuda",
+      "seconds": 51.28,
+      "max_score": 0.9985
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.898642529028521482602829374444",
+      "nodules": 2,
+      "detections": 7,
+      "hits": 2,
+      "device": "cuda",
+      "seconds": 2.31,
+      "max_score": 0.9912
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.905371958588660410240398317235",
+      "nodules": 1,
+      "detections": 9,
+      "hits": 1,
+      "device": "cuda",
+      "seconds": 51.11,
+      "max_score": 0.9985
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.975254950136384517744116790879",
+      "nodules": 0,
+      "detections": 6,
+      "hits": 0,
+      "device": "cuda",
+      "seconds": 4.08,
+      "max_score": 0.5322
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.979083010707182900091062408058",
+      "nodules": 1,
+      "detections": 21,
+      "hits": 1,
+      "device": "cuda",
+      "seconds": 14.38,
+      "max_score": 0.9972
+    }
+  ]
+}

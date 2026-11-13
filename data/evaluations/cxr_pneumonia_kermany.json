@@ -1,0 +1,67 @@
+{
+  "generated_at": "2026-11-08T15:07:47+00:00",
+  "environment": {
+    "python": "3.12.3",
+    "torch": "2.11.0+cu128",
+    "device": "NVIDIA GeForce RTX 4070",
+    "platform": "Linux-7.0.0-42-generic-x86_64-with-glibc2.39"
+  },
+  "model_id": "xrv-densenet121-all",
+  "task": "Pneumonia vs normal (paediatric) - external evaluation",
+  "dataset": "PneumoniaMNIST test split (Kermany et al. 2018, paediatric, 224 px)",
+  "dataset_url": "https://zenodo.org/records/10519652",
+  "independent_of_training_data": true,
+  "n": 624,
+  "class_balance": {
+    "pneumonia": 390,
+    "normal": 234
+  },
+  "metrics": {
+    "pneumonia_auroc": 0.7161,
+    "pneumonia_auroc_95ci": [
+      0.6743,
+      0.7577
+    ],
+    "pneumonia_sensitivity_at_0.5": 0.1077,
+    "pneumonia_specificity_at_0.5": 0.9786,
+    "pneumonia_sensitivity_at_0.6": 0.0436,
+    "pneumonia_specificity_at_0.6": 1.0,
+    "pneumonia_ece_10bin": 0.5343,
+    "lung_opacity_auroc": 0.9443,
+    "lung_opacity_auroc_95ci": [
+      0.9261,
+      0.9604
+    ],
+    "lung_opacity_sensitivity_at_0.5": 0.9897,
+    "lung_opacity_specificity_at_0.5": 0.5769,
+    "lung_opacity_sensitivity_at_0.6": 0.941,
+    "lung_opacity_specificity_at_0.6": 0.7735,
+    "lung_opacity_ece_10bin": 0.1363,
+    "consolidation_auroc": 0.9489,
+    "consolidation_auroc_95ci": [
+      0.9331,
+      0.9637
+    ],
+    "consolidation_sensitivity_at_0.5": 0.8641,
+    "consolidation_specificity_at_0.5": 0.8803,
+    "consolidation_sensitivity_at_0.6": 0.0103,
+    "consolidation_specificity_at_0.6": 1.0,
+    "consolidation_ece_10bin": 0.2541,
+    "infiltration_auroc": 0.6979,
+    "infiltration_auroc_95ci": [
+      0.658,
+      0.7396
+    ],
+    "infiltration_sensitivity_at_0.5": 0.8333,
+    "infiltration_specificity_at_0.5": 0.3761,
+    "infiltration_sensitivity_at_0.6": 0.059,
+    "infiltration_specificity_at_0.6": 0.9915,
+    "infiltration_ece_10bin": 0.1281
+  },
+  "notes": [
+    "Paediatric population (ages 1-5) differs from the adult training data: an out-of-domain test.",
+    "MedMNIST images are downsampled and 8-bit; full-resolution performance may differ.",
+    "High ECE means the normalised scores must not be read as probabilities (they are not calibrated).",
+    "Adult chest X-ray performance was not independently measured by MedVision."
+  ]
+}

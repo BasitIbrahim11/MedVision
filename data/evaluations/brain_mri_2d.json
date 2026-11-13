@@ -1,0 +1,181 @@
+{
+  "generated_at": "2026-11-09T16:25:53+00:00",
+  "environment": {
+    "python": "3.12.3",
+    "torch": "2.11.0+cu128",
+    "device": "NVIDIA GeForce RTX 4070",
+    "platform": "Linux-7.0.0-42-generic-x86_64-with-glibc2.39"
+  },
+  "model_id": "medvision-brain-mri-2d",
+  "task": "Single-slice brain MRI: tumour presence, outline and type",
+  "dataset": "Figshare brain tumour (T1-CE), MSD BraTS slices (FLAIR/T1/T1-Gd/T2), IXI normal T1/T2",
+  "independent_of_training_data": true,
+  "n": 1323,
+  "split": {
+    "val": 1242,
+    "test": 1323
+  },
+  "selection": {
+    "model_id": "medvision-brain-mri-2d",
+    "version": "1.0",
+    "input": "256x256, 0.5-99.5 percentile window",
+    "classes": [
+      "No tumour",
+      "Meningioma",
+      "Glioma",
+      "Pituitary tumour"
+    ],
+    "pixel_threshold": 0.45,
+    "min_region_px": 0,
+    "decision_threshold": 0.58,
+    "absent_below": 0.58,
+    "present_at_or_above": 0.58,
+    "type_confident_share": 0.4,
+    "selected_on": "validation split (patients disjoint from training and test)"
+  },
+  "presence_binary": {
+    "n": 1323,
+    "positives": 791,
+    "auroc": 0.9682,
+    "auroc_95ci": [
+      0.9581,
+      0.9776
+    ],
+    "accuracy": 0.969,
+    "accuracy_95ci": [
+      0.9582,
+      0.9771
+    ],
+    "sensitivity": 0.9722,
+    "sensitivity_95ci": [
+      0.9582,
+      0.9816
+    ],
+    "specificity": 0.9643,
+    "specificity_95ci": [
+      0.9449,
+      0.977
+    ],
+    "ppv": 0.9759,
+    "npv": 0.9589,
+    "f1": 0.974,
+    "balanced_accuracy": 0.9682,
+    "confusion": {
+      "tp": 769,
+      "fp": 19,
+      "tn": 513,
+      "fn": 22
+    }
+  },
+  "presence_three_way": {
+    "present": 784,
+    "absent": 535,
+    "indeterminate": 4,
+    "indeterminate_rate": 0.003,
+    "accuracy_of_determinate": 0.9689,
+    "tumour_called_absent": 22,
+    "normal_called_present": 19
+  },
+  "segmentation": {
+    "dice_pooled": 0.7691,
+    "dice_mean_per_slice": 0.7442
+  },
+  "tumour_type": {
+    "n": 503,
+    "accuracy": 0.9781,
+    "accuracy_95ci": [
+      0.9613,
+      0.9877
+    ],
+    "confident_fraction": 1.0,
+    "accuracy_when_confident": 0.9781,
+    "confusion": {
+      "Meningioma": {
+        "Meningioma": 90,
+        "Glioma": 0,
+        "Pituitary tumour": 3
+      },
+      "Glioma": {
+        "Meningioma": 6,
+        "Glioma": 179,
+        "Pituitary tumour": 2
+      },
+      "Pituitary tumour": {
+        "Meningioma": 0,
+        "Glioma": 0,
+        "Pituitary tumour": 223
+      }
+    }
+  },
+  "breakdown": {
+    "figshare_T1CE_tumour": {
+      "n": 503,
+      "called_tumour_rate": 1.0,
+      "called_tumour_95ci": [
+        0.9924,
+        1.0
+      ],
+      "indeterminate_rate": 0.008
+    },
+    "brats_tumour_slices": {
+      "n": 288,
+      "called_tumour_rate": 0.9236,
+      "called_tumour_95ci": [
+        0.8871,
+        0.949
+      ],
+      "indeterminate_rate": 0.0
+    },
+    "brats_tumour_free_slices": {
+      "n": 140,
+      "called_tumour_rate": 0.1357,
+      "called_tumour_95ci": [
+        0.0886,
+        0.2023
+      ],
+      "indeterminate_rate": 0.0
+    },
+    "ixi_normal_T1": {
+      "n": 184,
+      "called_tumour_rate": 0.0,
+      "called_tumour_95ci": [
+        -0.0,
+        0.0205
+      ],
+      "indeterminate_rate": 0.0
+    },
+    "ixi_normal_T2": {
+      "n": 208,
+      "called_tumour_rate": 0.0,
+      "called_tumour_95ci": [
+        0.0,
+        0.0181
+      ],
+      "indeterminate_rate": 0.0
+    },
+    "brats_tumour_FLAIR": {
+      "n": 75,
+      "sensitivity": 0.9733
+    },
+    "brats_tumour_T1": {
+      "n": 70,
+      "sensitivity": 0.8
+    },
+    "brats_tumour_T1-Gd": {
+      "n": 73,
+      "sensitivity": 0.9863
+    },
+    "brats_tumour_T2": {
+      "n": 70,
+      "sensitivity": 0.9286
+    }
+  },
+  "metrics": {
+    "presence_accuracy": 0.969,
+    "presence_sensitivity": 0.9722,
+    "presence_specificity": 0.9643,
+    "presence_indeterminate_rate": 0.003,
+    "dice_pooled": 0.7691,
+    "type_accuracy": 0.9781
+  }
+}

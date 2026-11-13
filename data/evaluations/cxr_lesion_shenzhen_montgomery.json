@@ -1,0 +1,442 @@
+{
+  "generated_at": "2026-11-09T10:35:40+00:00",
+  "environment": {
+    "python": "3.12.3",
+    "torch": "2.11.0+cu128",
+    "device": "NVIDIA GeForce RTX 4070",
+    "platform": "Linux-7.0.0-42-generic-x86_64-with-glibc2.39"
+  },
+  "model_id": "medvision-cxr-lesion",
+  "task": "TB-pattern abnormality classification + lesion localisation on frontal chest radiographs",
+  "dataset": "NLM Shenzhen (internal held-out test, 100 images) and NLM Montgomery County (external, 138)",
+  "dataset_url": "https://data.lhncbc.nlm.nih.gov/public/Tuberculosis-Chest-X-ray-Datasets/",
+  "independent_of_training_data": true,
+  "split": {
+    "train": 464,
+    "val": 99,
+    "test": 99
+  },
+  "n": 237,
+  "metrics": {
+    "shenzhen_test_accuracy": 0.9293,
+    "shenzhen_test_sensitivity": 0.9,
+    "shenzhen_test_specificity": 0.9592,
+    "shenzhen_test_f1": 0.9278,
+    "shenzhen_test_auroc": 0.9616,
+    "shenzhen_test_ece_10bin": 0.0965,
+    "montgomery_external_accuracy": 0.6449,
+    "montgomery_external_sensitivity": 0.1552,
+    "montgomery_external_specificity": 1.0,
+    "montgomery_external_f1": 0.2687,
+    "montgomery_external_auroc": 0.8094,
+    "montgomery_external_ece_10bin": 0.2871,
+    "previous_rule_shenzhen_test_accuracy": 0.4747,
+    "previous_rule_montgomery_external_accuracy": 0.4493,
+    "montgomery_site_calibrated_cv_accuracy": 0.7246,
+    "montgomery_site_calibrated_cv_sensitivity": 0.5517,
+    "montgomery_site_calibrated_cv_specificity": 0.85,
+    "lesion_sensitivity": 0.6335,
+    "lesion_fp_regions_per_image": 0.5152,
+    "top1_localisation_accuracy": 0.72,
+    "lesion_pooled_dice_vs_reader1": 0.5002,
+    "human_reader2_vs_reader1_pooled_dice": 0.6041
+  },
+  "selection": {
+    "model_id": "medvision-cxr-lesion",
+    "version": "1.0",
+    "input": "512x512 letterboxed, xrv units",
+    "channels": [
+      "Any lesion",
+      "Consolidation / infiltrate",
+      "Nodule(s)",
+      "Calcification",
+      "Cavity",
+      "Pleural effusion",
+      "Pleural thickening",
+      "Fibrotic / linear opacity"
+    ],
+    "temperature": 1.632,
+    "decision_threshold": 0.4111,
+    "pixel_threshold": 0.2,
+    "min_component_px": 200,
+    "selected_on": "Shenzhen validation split (99 images)"
+  },
+  "classification": {
+    "shenzhen_test": {
+      "n": 99,
+      "positives": 50,
+      "auroc": 0.9616,
+      "auroc_95ci": [
+        0.9193,
+        0.9943
+      ],
+      "accuracy": 0.9293,
+      "accuracy_95ci": [
+        0.8612,
+        0.9653
+      ],
+      "sensitivity": 0.9,
+      "sensitivity_95ci": [
+        0.7864,
+        0.9565
+      ],
+      "specificity": 0.9592,
+      "specificity_95ci": [
+        0.8629,
+        0.9887
+      ],
+      "ppv": 0.9574,
+      "npv": 0.9038,
+      "f1": 0.9278,
+      "balanced_accuracy": 0.9296,
+      "confusion": {
+        "tp": 45,
+        "fp": 2,
+        "tn": 47,
+        "fn": 5
+      },
+      "ece_10bin": 0.0965,
+      "brier": 0.0805
+    },
+    "montgomery_external": {
+      "n": 138,
+      "positives": 58,
+      "auroc": 0.8094,
+      "auroc_95ci": [
+        0.7329,
+        0.8797
+      ],
+      "accuracy": 0.6449,
+      "accuracy_95ci": [
+        0.5622,
+        0.7199
+      ],
+      "sensitivity": 0.1552,
+      "sensitivity_95ci": [
+        0.0838,
+        0.2693
+      ],
+      "specificity": 1.0,
+      "specificity_95ci": [
+        0.9542,
+        1.0
+      ],
+      "ppv": 1.0,
+      "npv": 0.6202,
+      "f1": 0.2687,
+      "balanced_accuracy": 0.5776,
+      "confusion": {
+        "tp": 9,
+        "fp": 0,
+        "tn": 80,
+        "fn": 49
+      },
+      "ece_10bin": 0.2871,
+      "brier": 0.2698,
+      "probability_quartiles_tb": [
+        0.08,
+        0.175,
+        0.341
+      ],
+      "probability_quartiles_normal": [
+        0.025,
+        0.048,
+        0.096
+      ]
+    },
+    "montgomery_site_calibrated_cv": {
+      "n": 138,
+      "positives": 58,
+      "accuracy": 0.7246,
+      "accuracy_95ci": [
+        0.6448,
+        0.7923
+      ],
+      "sensitivity": 0.5517,
+      "sensitivity_95ci": [
+        0.4245,
+        0.6725
+      ],
+      "specificity": 0.85,
+      "specificity_95ci": [
+        0.7559,
+        0.9121
+      ],
+      "ppv": 0.7273,
+      "npv": 0.7234,
+      "f1": 0.6275,
+      "balanced_accuracy": 0.7009,
+      "confusion": {
+        "tp": 32,
+        "fp": 12,
+        "tn": 68,
+        "fn": 26
+      },
+      "fold_thresholds": [
+        0.1342,
+        0.1342,
+        0.0833,
+        0.1653,
+        0.1342
+      ],
+      "note": "Montgomery after cross-validated local threshold calibration (5 folds). Not the deployed setting: a site would calibrate on its own labelled radiographs."
+    }
+  },
+  "previous_rule_same_images": {
+    "rule": "abnormal if any of the 18 xrv labels >= 0.5 (previous MedVision 'suspected' rule)",
+    "shenzhen_test": {
+      "n": 99,
+      "positives": 50,
+      "auroc": 0.2869,
+      "auroc_95ci": [
+        0.1902,
+        0.3885
+      ],
+      "accuracy": 0.4747,
+      "accuracy_95ci": [
+        0.3792,
+        0.5722
+      ],
+      "sensitivity": 0.88,
+      "sensitivity_95ci": [
+        0.7619,
+        0.9438
+      ],
+      "specificity": 0.0612,
+      "specificity_95ci": [
+        0.021,
+        0.1652
+      ],
+      "ppv": 0.4889,
+      "npv": 0.3333,
+      "f1": 0.6286,
+      "balanced_accuracy": 0.4706,
+      "confusion": {
+        "tp": 44,
+        "fp": 46,
+        "tn": 3,
+        "fn": 6
+      }
+    },
+    "montgomery_external": {
+      "n": 138,
+      "positives": 58,
+      "auroc": 0.8886,
+      "auroc_95ci": [
+        0.8278,
+        0.941
+      ],
+      "accuracy": 0.4493,
+      "accuracy_95ci": [
+        0.3688,
+        0.5325
+      ],
+      "sensitivity": 1.0,
+      "sensitivity_95ci": [
+        0.9379,
+        1.0
+      ],
+      "specificity": 0.05,
+      "specificity_95ci": [
+        0.0196,
+        0.1216
+      ],
+      "ppv": 0.4328,
+      "npv": 1.0,
+      "f1": 0.6042,
+      "balanced_accuracy": 0.525,
+      "confusion": {
+        "tp": 58,
+        "fp": 76,
+        "tn": 4,
+        "fn": 0
+      }
+    },
+    "mean_suspected_labels_per_normal_image": {
+      "shenzhen_test": 3.02,
+      "montgomery_external": 2.31
+    }
+  },
+  "xrv_label_recalibration": {
+    "false_positive_labels_per_normal_image": {
+      "shenzhen_test_before": 3.02,
+      "shenzhen_test_after": 0.61,
+      "montgomery_before": 2.31,
+      "montgomery_after": 2.41
+    },
+    "per_label_vs_radiologist_masks": {
+      "Effusion": {
+        "reference": "Shenzhen test images with a 'Pleural effusion' mask vs normal images",
+        "positives": 11,
+        "negatives": 49,
+        "auroc": 0.9425,
+        "at_0.5": {
+          "sensitivity": 0.6364,
+          "specificity": 1.0
+        },
+        "at_recalibrated": {
+          "threshold": 0.1088,
+          "sensitivity": 0.8182,
+          "specificity": 0.9796
+        }
+      },
+      "Pleural_Thickening": {
+        "reference": "Shenzhen test images with a 'Pleural thickening' mask vs normal images",
+        "positives": 13,
+        "negatives": 49,
+        "auroc": 0.7834,
+        "at_0.5": {
+          "sensitivity": 0.3077,
+          "specificity": 1.0
+        },
+        "at_recalibrated": {
+          "threshold": 0.2476,
+          "sensitivity": 0.6154,
+          "specificity": 0.9592
+        }
+      },
+      "Nodule": {
+        "reference": "Shenzhen test images with a 'Nodule(s)' mask vs normal images",
+        "positives": 27,
+        "negatives": 49,
+        "auroc": 0.8828,
+        "at_0.5": {
+          "sensitivity": 0.7037,
+          "specificity": 0.9592
+        },
+        "at_recalibrated": {
+          "threshold": 0.5012,
+          "sensitivity": 0.6296,
+          "specificity": 0.9592
+        }
+      },
+      "Consolidation": {
+        "reference": "Shenzhen test images with a 'Consolidation / infiltrate' mask vs normal images",
+        "positives": 35,
+        "negatives": 49,
+        "auroc": 0.9137,
+        "at_0.5": {
+          "sensitivity": 0.1429,
+          "specificity": 1.0
+        },
+        "at_recalibrated": {
+          "threshold": 0.1673,
+          "sensitivity": 0.5714,
+          "specificity": 0.9796
+        }
+      },
+      "Infiltration": {
+        "reference": "Shenzhen test images with a 'Consolidation / infiltrate' mask vs normal images",
+        "positives": 35,
+        "negatives": 49,
+        "auroc": 0.905,
+        "at_0.5": {
+          "sensitivity": 0.6,
+          "specificity": 1.0
+        },
+        "at_recalibrated": {
+          "threshold": 0.4609,
+          "sensitivity": 0.6,
+          "specificity": 0.9796
+        }
+      },
+      "Lung Opacity": {
+        "reference": "Shenzhen test images with a 'Consolidation / infiltrate' mask vs normal images",
+        "positives": 35,
+        "negatives": 49,
+        "auroc": 0.888,
+        "at_0.5": {
+          "sensitivity": 0.3714,
+          "specificity": 0.9796
+        },
+        "at_recalibrated": {
+          "threshold": 0.3015,
+          "sensitivity": 0.6,
+          "specificity": 0.9592
+        }
+      },
+      "Fibrosis": {
+        "reference": "Shenzhen test images with a 'Fibrotic / linear opacity' mask vs normal images",
+        "positives": 11,
+        "negatives": 49,
+        "auroc": 0.9091,
+        "at_0.5": {
+          "sensitivity": 0.7273,
+          "specificity": 0.9184
+        },
+        "at_recalibrated": {
+          "threshold": 0.5035,
+          "sensitivity": 0.6364,
+          "specificity": 0.9184
+        }
+      }
+    }
+  },
+  "localisation": {
+    "vs_reader1": {
+      "mean_dice_per_image": 0.3765,
+      "pooled_dice": 0.5002,
+      "n_images": 50
+    },
+    "vs_reader2": {
+      "mean_dice_per_image": 0.4044,
+      "pooled_dice": 0.5542,
+      "n_images": 49
+    },
+    "reader2_vs_reader1_human_baseline": {
+      "mean_dice_per_image": 0.4888,
+      "pooled_dice": 0.6041,
+      "n_images": 49
+    },
+    "lesion_detection": {
+      "lesion_sensitivity": 0.6335,
+      "reference_lesions": 191,
+      "detected": 121,
+      "fp_regions_per_image": 0.5152,
+      "predicted_regions": 104,
+      "top1_localisation_accuracy": 0.72,
+      "abnormal_images": 50,
+      "by_group": {
+        "Other / unknown": {
+          "reference_lesions": 14,
+          "sensitivity": 0.5
+        },
+        "Consolidation / infiltrate": {
+          "reference_lesions": 62,
+          "sensitivity": 0.6935
+        },
+        "Nodule(s)": {
+          "reference_lesions": 46,
+          "sensitivity": 0.8913
+        },
+        "Calcification": {
+          "reference_lesions": 12,
+          "sensitivity": 0.4167
+        },
+        "Cavity": {
+          "reference_lesions": 7,
+          "sensitivity": 0.8571
+        },
+        "Pleural effusion": {
+          "reference_lesions": 15,
+          "sensitivity": 0.4
+        },
+        "Pleural thickening": {
+          "reference_lesions": 16,
+          "sensitivity": 0.375
+        },
+        "Fibrotic / linear opacity": {
+          "reference_lesions": 19,
+          "sensitivity": 0.3684
+        }
+      }
+    },
+    "definitions": "Masks compared in the 512x512 letterboxed model space. A reference lesion counts as detected when >= 10% of its area lies inside a predicted lesion region; a predicted region is a false positive when < 10% of it overlaps any reference lesion (normal images included). Top-1 localisation: the region with the highest lesion probability overlaps a reference lesion (TB images)."
+  },
+  "notes": [
+    "Shenzhen test images come from the same hospital and scanners as the training images (internal test); Montgomery is a different country, population and scanner (external test).",
+    "Both datasets are TB screening sets: 'abnormal' means TB-related findings. Performance on other chest diseases (e.g. heart failure, pneumothorax) is not measured.",
+    "Split unit is the image; the dataset documents one radiograph per subject but has no patient IDs.",
+    "Localisation reference = reader-1 masks (used for training); reader 2 vs reader 1 shows the human agreement ceiling on the same images."
+  ]
+}

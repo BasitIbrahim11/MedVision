@@ -1,0 +1,10 @@
+# Single lint/format configuration for backend/ and scripts/
+line-length = 110
+target-version = "py311"
+
+[lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["B008", "UP042", "E501"]  # line length is enforced by `ruff format`
+
+[lint.isort]
+known-first-party = ["app", "eval_common", "evaluate_ct_nodules"]

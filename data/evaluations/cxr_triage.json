@@ -1,0 +1,639 @@
+{
+  "generated_at": "2026-11-09T15:54:10+00:00",
+  "environment": {
+    "python": "3.12.3",
+    "torch": "2.11.0+cu128",
+    "device": "NVIDIA GeForce RTX 4070",
+    "platform": "Linux-7.0.0-42-generic-x86_64-with-glibc2.39"
+  },
+  "model_id": "medvision-cxr-triage",
+  "task": "Chest radiograph triage: normal / indeterminate / abnormal (any radiographic abnormality)",
+  "dataset": "Shenzhen test, Montgomery (external), PneumoniaMNIST test (external population)",
+  "independent_of_training_data": true,
+  "n": 861,
+  "selection": {
+    "model_id": "medvision-cxr-triage",
+    "version": "1.0",
+    "features": [
+      "lesion_logit_scaled",
+      "lesion_peak_logit",
+      "lesion_region_present",
+      "lesion_region_log_area",
+      "xrv_logit:Atelectasis",
+      "xrv_logit:Consolidation",
+      "xrv_logit:Infiltration",
+      "xrv_logit:Pneumothorax",
+      "xrv_logit:Edema",
+      "xrv_logit:Emphysema",
+      "xrv_logit:Fibrosis",
+      "xrv_logit:Effusion",
+      "xrv_logit:Pneumonia",
+      "xrv_logit:Pleural_Thickening",
+      "xrv_logit:Cardiomegaly",
+      "xrv_logit:Nodule",
+      "xrv_logit:Mass",
+      "xrv_logit:Hernia",
+      "xrv_logit:Lung Lesion",
+      "xrv_logit:Fracture",
+      "xrv_logit:Lung Opacity",
+      "xrv_logit:Enlarged Cardiomediastinum"
+    ],
+    "coef": [
+      0.090697,
+      0.148074,
+      0.160794,
+      0.018447,
+      -0.427783,
+      -0.167916,
+      -0.453835,
+      -0.547328,
+      -0.359713,
+      0.150858,
+      -0.302065,
+      1.085916,
+      0.606954,
+      0.787441,
+      -0.600014,
+      0.825165,
+      -1.136648,
+      0.186679,
+      0.302101,
+      -0.198847,
+      1.462782,
+      0.225545
+    ],
+    "intercept": 4.925562,
+    "threshold": 0.55,
+    "normal_below": 0.4238,
+    "abnormal_at_or_above": 0.8472,
+    "fit_on": "Shenzhen validation (99) + PneumoniaMNIST train (4708), equal dataset weight",
+    "selected_on": "Shenzhen validation + PneumoniaMNIST validation (mean balanced accuracy)",
+    "regularisation_C": 0.3,
+    "pneumonia_consolidation_cut": 0.5018,
+    "tb_rule": "triage abnormal AND TB-pattern head >= threshold AND no airspace consolidation"
+  },
+  "regularisation_candidates": {
+    "0.003": 0.8512,
+    "0.01": 0.8587,
+    "0.03": 0.8654,
+    "0.1": 0.8659,
+    "0.3": 0.8785,
+    "1.0": 0.8779
+  },
+  "triage": {
+    "shenzhen_test": {
+      "description": "Shenzhen held-out test (adults, TB vs normal; internal site)",
+      "triage_binary": {
+        "n": 99,
+        "positives": 50,
+        "auroc": 0.8947,
+        "auroc_95ci": [
+          0.8265,
+          0.9487
+        ],
+        "accuracy": 0.798,
+        "accuracy_95ci": [
+          0.7085,
+          0.8652
+        ],
+        "sensitivity": 0.88,
+        "sensitivity_95ci": [
+          0.7619,
+          0.9438
+        ],
+        "specificity": 0.7143,
+        "specificity_95ci": [
+          0.5759,
+          0.8215
+        ],
+        "ppv": 0.7586,
+        "npv": 0.8537,
+        "f1": 0.8148,
+        "balanced_accuracy": 0.7971,
+        "confusion": {
+          "tp": 44,
+          "fp": 14,
+          "tn": 35,
+          "fn": 6
+        },
+        "ece_10bin": 0.1359,
+        "brier": 0.1519
+      },
+      "triage_three_way": {
+        "n": 99,
+        "abnormal": 43,
+        "normal": 41,
+        "indeterminate": 15,
+        "indeterminate_rate": 0.1515,
+        "accuracy_of_determinate": 0.8452,
+        "abnormal_called_normal": 6,
+        "normal_called_abnormal": 7,
+        "missed_abnormal_rate": 0.12,
+        "false_abnormal_rate": 0.1429,
+        "sensitivity_indeterminate_as_flagged": 0.88,
+        "specificity_indeterminate_as_flagged": 0.7143
+      },
+      "previous_rule": {
+        "rule": "abnormal if the TB-pattern head or any secondary label crossed its threshold",
+        "n": 99,
+        "positives": 50,
+        "auroc": 0.6741,
+        "auroc_95ci": [
+          0.599,
+          0.75
+        ],
+        "accuracy": 0.6768,
+        "accuracy_95ci": [
+          0.5795,
+          0.7608
+        ],
+        "sensitivity": 0.94,
+        "sensitivity_95ci": [
+          0.8378,
+          0.9794
+        ],
+        "specificity": 0.4082,
+        "specificity_95ci": [
+          0.2822,
+          0.5475
+        ],
+        "ppv": 0.6184,
+        "npv": 0.8696,
+        "f1": 0.746,
+        "balanced_accuracy": 0.6741,
+        "confusion": {
+          "tp": 47,
+          "fp": 29,
+          "tn": 20,
+          "fn": 3
+        }
+      }
+    },
+    "montgomery": {
+      "description": "Montgomery County (adults, TB vs normal; external site)",
+      "triage_binary": {
+        "n": 138,
+        "positives": 58,
+        "auroc": 0.8897,
+        "auroc_95ci": [
+          0.8287,
+          0.9468
+        ],
+        "accuracy": 0.7174,
+        "accuracy_95ci": [
+          0.6372,
+          0.7858
+        ],
+        "sensitivity": 0.8793,
+        "sensitivity_95ci": [
+          0.7712,
+          0.9403
+        ],
+        "specificity": 0.6,
+        "specificity_95ci": [
+          0.4905,
+          0.7004
+        ],
+        "ppv": 0.6145,
+        "npv": 0.8727,
+        "f1": 0.7234,
+        "balanced_accuracy": 0.7397,
+        "confusion": {
+          "tp": 51,
+          "fp": 32,
+          "tn": 48,
+          "fn": 7
+        },
+        "ece_10bin": 0.2137,
+        "brier": 0.1926
+      },
+      "triage_three_way": {
+        "n": 138,
+        "abnormal": 54,
+        "normal": 49,
+        "indeterminate": 35,
+        "indeterminate_rate": 0.2536,
+        "accuracy_of_determinate": 0.8544,
+        "abnormal_called_normal": 6,
+        "normal_called_abnormal": 9,
+        "missed_abnormal_rate": 0.1034,
+        "false_abnormal_rate": 0.1125,
+        "sensitivity_indeterminate_as_flagged": 0.8966,
+        "specificity_indeterminate_as_flagged": 0.5375
+      },
+      "previous_rule": {
+        "rule": "abnormal if the TB-pattern head or any secondary label crossed its threshold",
+        "n": 138,
+        "positives": 58,
+        "auroc": 0.5125,
+        "auroc_95ci": [
+          0.5,
+          0.5309
+        ],
+        "accuracy": 0.4348,
+        "accuracy_95ci": [
+          0.3549,
+          0.5182
+        ],
+        "sensitivity": 1.0,
+        "sensitivity_95ci": [
+          0.9379,
+          1.0
+        ],
+        "specificity": 0.025,
+        "specificity_95ci": [
+          0.0069,
+          0.0866
+        ],
+        "ppv": 0.4265,
+        "npv": 1.0,
+        "f1": 0.5979,
+        "balanced_accuracy": 0.5125,
+        "confusion": {
+          "tp": 58,
+          "fp": 78,
+          "tn": 2,
+          "fn": 0
+        }
+      }
+    },
+    "pneumonia_test": {
+      "description": "PneumoniaMNIST / Kermany test (children, pneumonia vs normal; external population)",
+      "triage_binary": {
+        "n": 624,
+        "positives": 390,
+        "auroc": 0.9224,
+        "auroc_95ci": [
+          0.899,
+          0.9431
+        ],
+        "accuracy": 0.8494,
+        "accuracy_95ci": [
+          0.8192,
+          0.8753
+        ],
+        "sensitivity": 0.9487,
+        "sensitivity_95ci": [
+          0.9221,
+          0.9666
+        ],
+        "specificity": 0.6838,
+        "specificity_95ci": [
+          0.6216,
+          0.74
+        ],
+        "ppv": 0.8333,
+        "npv": 0.8889,
+        "f1": 0.8873,
+        "balanced_accuracy": 0.8162,
+        "confusion": {
+          "tp": 370,
+          "fp": 74,
+          "tn": 160,
+          "fn": 20
+        },
+        "ece_10bin": 0.0615,
+        "brier": 0.1105
+      },
+      "triage_three_way": {
+        "n": 624,
+        "abnormal": 321,
+        "normal": 151,
+        "indeterminate": 152,
+        "indeterminate_rate": 0.2436,
+        "accuracy_of_determinate": 0.9216,
+        "abnormal_called_normal": 12,
+        "normal_called_abnormal": 25,
+        "missed_abnormal_rate": 0.0308,
+        "false_abnormal_rate": 0.1068,
+        "sensitivity_indeterminate_as_flagged": 0.9692,
+        "specificity_indeterminate_as_flagged": 0.594
+      },
+      "previous_rule": {
+        "rule": "abnormal if the TB-pattern head or any secondary label crossed its threshold",
+        "n": 624,
+        "positives": 390,
+        "auroc": 0.5256,
+        "auroc_95ci": [
+          0.5126,
+          0.541
+        ],
+        "accuracy": 0.6442,
+        "accuracy_95ci": [
+          0.6059,
+          0.6808
+        ],
+        "sensitivity": 1.0,
+        "sensitivity_95ci": [
+          0.9902,
+          1.0
+        ],
+        "specificity": 0.0513,
+        "specificity_95ci": [
+          0.0296,
+          0.0875
+        ],
+        "ppv": 0.6373,
+        "npv": 1.0,
+        "f1": 0.7784,
+        "balanced_accuracy": 0.5256,
+        "confusion": {
+          "tp": 390,
+          "fp": 222,
+          "tn": 12,
+          "fn": 0
+        }
+      }
+    }
+  },
+  "tb_pattern": {
+    "shenzhen_test": {
+      "previous_rule": {
+        "rule": "TB-pattern head >= threshold",
+        "n": 99,
+        "positives": 50,
+        "auroc": 0.9616,
+        "auroc_95ci": [
+          0.9193,
+          0.9943
+        ],
+        "accuracy": 0.9293,
+        "accuracy_95ci": [
+          0.8612,
+          0.9653
+        ],
+        "sensitivity": 0.9,
+        "sensitivity_95ci": [
+          0.7864,
+          0.9565
+        ],
+        "specificity": 0.9592,
+        "specificity_95ci": [
+          0.8629,
+          0.9887
+        ],
+        "ppv": 0.9574,
+        "npv": 0.9038,
+        "f1": 0.9278,
+        "balanced_accuracy": 0.9296,
+        "confusion": {
+          "tp": 45,
+          "fp": 2,
+          "tn": 47,
+          "fn": 5
+        }
+      },
+      "new_rule": {
+        "rule": "triage abnormal AND TB-pattern head >= threshold AND no airspace consolidation",
+        "n": 99,
+        "positives": 50,
+        "auroc": 0.7298,
+        "auroc_95ci": [
+          0.6568,
+          0.8033
+        ],
+        "accuracy": 0.7273,
+        "accuracy_95ci": [
+          0.6323,
+          0.8053
+        ],
+        "sensitivity": 0.48,
+        "sensitivity_95ci": [
+          0.348,
+          0.6149
+        ],
+        "specificity": 0.9796,
+        "specificity_95ci": [
+          0.8931,
+          0.9964
+        ],
+        "ppv": 0.96,
+        "npv": 0.6486,
+        "f1": 0.64,
+        "balanced_accuracy": 0.7298,
+        "confusion": {
+          "tp": 24,
+          "fp": 1,
+          "tn": 48,
+          "fn": 26
+        }
+      },
+      "tb_named_or_considered": {
+        "rule": "triage abnormal AND TB-pattern head >= threshold (label, or consideration under consolidation)",
+        "n": 99,
+        "positives": 50,
+        "auroc": 0.8398,
+        "auroc_95ci": [
+          0.7701,
+          0.9056
+        ],
+        "accuracy": 0.8384,
+        "accuracy_95ci": [
+          0.7535,
+          0.898
+        ],
+        "sensitivity": 0.7,
+        "sensitivity_95ci": [
+          0.5625,
+          0.809
+        ],
+        "specificity": 0.9796,
+        "specificity_95ci": [
+          0.8931,
+          0.9964
+        ],
+        "ppv": 0.9722,
+        "npv": 0.7619,
+        "f1": 0.814,
+        "balanced_accuracy": 0.8398,
+        "confusion": {
+          "tp": 35,
+          "fp": 1,
+          "tn": 48,
+          "fn": 15
+        }
+      }
+    },
+    "montgomery": {
+      "previous_rule": {
+        "rule": "TB-pattern head >= threshold",
+        "n": 138,
+        "positives": 58,
+        "auroc": 0.8094,
+        "auroc_95ci": [
+          0.7329,
+          0.8797
+        ],
+        "accuracy": 0.6449,
+        "accuracy_95ci": [
+          0.5622,
+          0.7199
+        ],
+        "sensitivity": 0.1552,
+        "sensitivity_95ci": [
+          0.0838,
+          0.2693
+        ],
+        "specificity": 1.0,
+        "specificity_95ci": [
+          0.9542,
+          1.0
+        ],
+        "ppv": 1.0,
+        "npv": 0.6202,
+        "f1": 0.2687,
+        "balanced_accuracy": 0.5776,
+        "confusion": {
+          "tp": 9,
+          "fp": 0,
+          "tn": 80,
+          "fn": 49
+        }
+      },
+      "new_rule": {
+        "rule": "triage abnormal AND TB-pattern head >= threshold AND no airspace consolidation",
+        "n": 138,
+        "positives": 58,
+        "auroc": 0.5,
+        "auroc_95ci": [
+          0.5,
+          0.5
+        ],
+        "accuracy": 0.5797,
+        "accuracy_95ci": [
+          0.4963,
+          0.6588
+        ],
+        "sensitivity": 0.0,
+        "sensitivity_95ci": [
+          0.0,
+          0.0621
+        ],
+        "specificity": 1.0,
+        "specificity_95ci": [
+          0.9542,
+          1.0
+        ],
+        "ppv": 0.0,
+        "npv": 0.5797,
+        "f1": 0.0,
+        "balanced_accuracy": 0.5,
+        "confusion": {
+          "tp": 0,
+          "fp": 0,
+          "tn": 80,
+          "fn": 58
+        }
+      },
+      "tb_named_or_considered": {
+        "rule": "triage abnormal AND TB-pattern head >= threshold (label, or consideration under consolidation)",
+        "n": 138,
+        "positives": 58,
+        "auroc": 0.5776,
+        "auroc_95ci": [
+          0.5345,
+          0.625
+        ],
+        "accuracy": 0.6449,
+        "accuracy_95ci": [
+          0.5622,
+          0.7199
+        ],
+        "sensitivity": 0.1552,
+        "sensitivity_95ci": [
+          0.0838,
+          0.2693
+        ],
+        "specificity": 1.0,
+        "specificity_95ci": [
+          0.9542,
+          1.0
+        ],
+        "ppv": 1.0,
+        "npv": 0.6202,
+        "f1": 0.2687,
+        "balanced_accuracy": 0.5776,
+        "confusion": {
+          "tp": 9,
+          "fp": 0,
+          "tn": 80,
+          "fn": 49
+        }
+      }
+    },
+    "pneumonia_test": {
+      "note": "Pneumonia, not TB: rate at which a TB-pattern label is shown",
+      "tb_label_rate_previous": 0.0064,
+      "tb_label_rate_new": 0.0,
+      "tb_label_rate_new_95ci": [
+        0.0,
+        0.0061
+      ]
+    }
+  },
+  "pneumonia_pattern": {
+    "shenzhen_test": {
+      "pneumonia_label_rate_on_normal_films": 0.0,
+      "pneumonia_label_rate_on_tb_films": 0.22
+    },
+    "montgomery": {
+      "pneumonia_label_rate_on_normal_films": 0.0125,
+      "pneumonia_label_rate_on_tb_films": 0.569
+    },
+    "pneumonia_test": {
+      "rule": "triage abnormal AND xrv Consolidation >= 0.502",
+      "n": 624,
+      "positives": 390,
+      "auroc": 0.8474,
+      "auroc_95ci": [
+        0.8219,
+        0.8723
+      ],
+      "accuracy": 0.8189,
+      "accuracy_95ci": [
+        0.7868,
+        0.8471
+      ],
+      "sensitivity": 0.7333,
+      "sensitivity_95ci": [
+        0.6873,
+        0.7748
+      ],
+      "specificity": 0.9615,
+      "specificity_95ci": [
+        0.9285,
+        0.9796
+      ],
+      "ppv": 0.9695,
+      "npv": 0.6839,
+      "f1": 0.835,
+      "balanced_accuracy": 0.8474,
+      "confusion": {
+        "tp": 286,
+        "fp": 9,
+        "tn": 225,
+        "fn": 104
+      }
+    }
+  },
+  "metrics": {
+    "shenzhen_test_accuracy": 0.798,
+    "montgomery_accuracy": 0.7174,
+    "pneumonia_test_accuracy": 0.8494,
+    "shenzhen_test_sensitivity": 0.88,
+    "montgomery_sensitivity": 0.8793,
+    "pneumonia_test_sensitivity": 0.9487,
+    "shenzhen_test_specificity": 0.7143,
+    "montgomery_specificity": 0.6,
+    "pneumonia_test_specificity": 0.6838,
+    "shenzhen_test_auroc": 0.8947,
+    "montgomery_auroc": 0.8897,
+    "pneumonia_test_auroc": 0.9224,
+    "shenzhen_test_previous_accuracy": 0.6768,
+    "montgomery_previous_accuracy": 0.4348,
+    "pneumonia_test_previous_accuracy": 0.6442,
+    "shenzhen_test_indeterminate_rate": 0.1515,
+    "montgomery_indeterminate_rate": 0.2536,
+    "pneumonia_test_indeterminate_rate": 0.2436
+  }
+}

@@ -1,0 +1,769 @@
+{
+  "generated_at": "2026-11-08T15:30:13+00:00",
+  "environment": {
+    "python": "3.12.3",
+    "torch": "2.11.0+cu128",
+    "device": "NVIDIA GeForce RTX 4070",
+    "platform": "Linux-7.0.0-42-generic-x86_64-with-glibc2.39"
+  },
+  "model_id": "monai-lung-nodule-retinanet",
+  "task": "Lung nodule detection (FROC, LUNA16 hit criterion)",
+  "configuration": {
+    "sliding_window_patch": [
+      256,
+      256,
+      128
+    ],
+    "role_in_medvision": "fallback when GPU memory is limited"
+  },
+  "dataset": "LUNA16 subset0 (= bundle fold-0 validation split + nodule-free scans)",
+  "dataset_url": "https://zenodo.org/records/3723295",
+  "independent_of_training_data": true,
+  "n": 89,
+  "metrics": {
+    "scans": 89,
+    "nodules": 112,
+    "cpm": 0.7717,
+    "froc_sensitivity_at_fp_per_scan": {
+      "0.125": 0.6429,
+      "0.25": 0.7232,
+      "0.5": 0.7679,
+      "1": 0.7946,
+      "2": 0.8214,
+      "4": 0.8214,
+      "8": 0.8304
+    },
+    "at_display_threshold_0.5": {
+      "sensitivity": 0.8036,
+      "false_positives_per_scan": 1.303
+    },
+    "at_candidate_threshold_0.3": {
+      "sensitivity": 0.8214,
+      "false_positives_per_scan": 1.899
+    },
+    "max_sensitivity_at_score_0.02": 0.8304,
+    "mean_seconds_per_scan": 13.01,
+    "detections_ignored_on_excluded_findings": 345,
+    "nodule_free_scans": 22,
+    "detections_per_nodule_free_scan_at_0.5": 0.955
+  },
+  "notes": [
+    "subset0 was never used for training, but it was the authors' validation fold (model selection), so results may be slightly optimistic relative to truly external data.",
+    "Inference used MedVision's adapter (resample 0.703x0.703x1.25 mm, HU window [-1024, 300], AMP on GPU).",
+    "Sensitivity counts each reference nodule once. As in the official LUNA16 script, detections on excluded findings (annotations_excluded.csv: < 3 mm or < 3 readers) are ignored; all other unmatched detections are false positives."
+  ],
+  "per_scan": [
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.105756658031515062000744821260",
+      "nodules": 0,
+      "detections": 24,
+      "hits": 0,
+      "device": "cuda",
+      "seconds": 20.95
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.108197895896446896160048741492",
+      "nodules": 1,
+      "detections": 5,
+      "hits": 1,
+      "device": "cuda",
+      "seconds": 19.45
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.109002525524522225658609808059",
+      "nodules": 2,
+      "detections": 9,
+      "hits": 2,
+      "device": "cuda",
+      "seconds": 6.51
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.111172165674661221381920536987",
+      "nodules": 1,
+      "detections": 8,
+      "hits": 1,
+      "device": "cuda",
+      "seconds": 21.01
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.122763913896761494371822656720",
+      "nodules": 0,
+      "detections": 8,
+      "hits": 0,
+      "device": "cuda",
+      "seconds": 10.01
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.124154461048929153767743874565",
+      "nodules": 1,
+      "detections": 8,
+      "hits": 1,
+      "device": "cuda",
+      "seconds": 19.77
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.126121460017257137098781143514",
+      "nodules": 0,
+      "detections": 7,
+      "hits": 0,
+      "device": "cuda",
+      "seconds": 9.57
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.126264578931778258890371755354",
+      "nodules": 1,
+      "detections": 14,
+      "hits": 1,
+      "device": "cuda",
+      "seconds": 11.62
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.128023902651233986592378348912",
+      "nodules": 1,
+      "detections": 13,
+      "hits": 1,
+      "device": "cuda",
+      "seconds": 19.18
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.129055977637338639741695800950",
+      "nodules": 1,
+      "detections": 20,
+      "hits": 1,
+      "device": "cuda",
+      "seconds": 18.97
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.130438550890816550994739120843",
+      "nodules": 1,
+      "detections": 12,
+      "hits": 1,
+      "device": "cuda",
+      "seconds": 10.8
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.134996872583497382954024478441",
+      "nodules": 4,
+      "detections": 11,
+      "hits": 4,
+      "device": "cuda",
+      "seconds": 15.29
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.137763212752154081977261297097",
+      "nodules": 2,
+      "detections": 14,
+      "hits": 1,
+      "device": "cuda",
+      "seconds": 13.86
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.138080888843357047811238713686",
+      "nodules": 1,
+      "detections": 26,
+      "hits": 1,
+      "device": "cuda",
+      "seconds": 18.1
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.139258777898746693365877042411",
+      "nodules": 1,
+      "detections": 31,
+      "hits": 0,
+      "device": "cuda",
+      "seconds": 9.47
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.139713436241461669335487719526",
+      "nodules": 0,
+      "detections": 6,
+      "hits": 0,
+      "device": "cuda",
+      "seconds": 13.28
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.141069661700670042960678408762",
+      "nodules": 1,
+      "detections": 9,
+      "hits": 1,
+      "device": "cuda",
+      "seconds": 5.22
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.144438612068946916340281098509",
+      "nodules": 0,
+      "detections": 2,
+      "hits": 0,
+      "device": "cuda",
+      "seconds": 12.07
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.146429221666426688999739595820",
+      "nodules": 0,
+      "detections": 26,
+      "hits": 0,
+      "device": "cuda",
+      "seconds": 15.41
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.154677396354641150280013275227",
+      "nodules": 1,
+      "detections": 12,
+      "hits": 1,
+      "device": "cuda",
+      "seconds": 10.21
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.187451715205085403623595258748",
+      "nodules": 2,
+      "detections": 15,
+      "hits": 2,
+      "device": "cuda",
+      "seconds": 12.41
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.188209889686363159853715266493",
+      "nodules": 2,
+      "detections": 20,
+      "hits": 2,
+      "device": "cuda",
+      "seconds": 13.59
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.188376349804761988217597754952",
+      "nodules": 4,
+      "detections": 16,
+      "hits": 3,
+      "device": "cuda",
+      "seconds": 9.59
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.194440094986948071643661798326",
+      "nodules": 1,
+      "detections": 15,
+      "hits": 1,
+      "device": "cuda",
+      "seconds": 13.21
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.194465340552956447447896167830",
+      "nodules": 0,
+      "detections": 4,
+      "hits": 0,
+      "device": "cuda",
+      "seconds": 12.46
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.202811684116768680758082619196",
+      "nodules": 1,
+      "detections": 8,
+      "hits": 0,
+      "device": "cuda",
+      "seconds": 23.07
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.210837812047373739447725050963",
+      "nodules": 0,
+      "detections": 4,
+      "hits": 0,
+      "device": "cuda",
+      "seconds": 13.54
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.213140617640021803112060161074",
+      "nodules": 3,
+      "detections": 20,
+      "hits": 3,
+      "device": "cuda",
+      "seconds": 9.37
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.216882370221919561230873289517",
+      "nodules": 2,
+      "detections": 31,
+      "hits": 0,
+      "device": "cuda",
+      "seconds": 13.34
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.219087313261026510628926082729",
+      "nodules": 2,
+      "detections": 26,
+      "hits": 2,
+      "device": "cuda",
+      "seconds": 6.37
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.219909753224298157409438012179",
+      "nodules": 2,
+      "detections": 7,
+      "hits": 2,
+      "device": "cuda",
+      "seconds": 13.27
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.227962600322799211676960828223",
+      "nodules": 1,
+      "detections": 3,
+      "hits": 1,
+      "device": "cuda",
+      "seconds": 9.93
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.231645134739451754302647733304",
+      "nodules": 0,
+      "detections": 18,
+      "hits": 0,
+      "device": "cuda",
+      "seconds": 14.3
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.238522526736091851696274044574",
+      "nodules": 0,
+      "detections": 13,
+      "hits": 0,
+      "device": "cuda",
+      "seconds": 16.51
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.241570579760883349458693655367",
+      "nodules": 1,
+      "detections": 14,
+      "hits": 1,
+      "device": "cuda",
+      "seconds": 8.47
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.249530219848512542668813996730",
+      "nodules": 3,
+      "detections": 23,
+      "hits": 3,
+      "device": "cuda",
+      "seconds": 7.87
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.250438451287314206124484591986",
+      "nodules": 0,
+      "detections": 9,
+      "hits": 0,
+      "device": "cuda",
+      "seconds": 9.53
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.250863365157630276148828903732",
+      "nodules": 1,
+      "detections": 69,
+      "hits": 1,
+      "device": "cuda",
+      "seconds": 30.29
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.269689294231892620436462818860",
+      "nodules": 0,
+      "detections": 5,
+      "hits": 0,
+      "device": "cuda",
+      "seconds": 13.7
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.272042302501586336192628818865",
+      "nodules": 1,
+      "detections": 12,
+      "hits": 1,
+      "device": "cuda",
+      "seconds": 12.45
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.277445975068759205899107114231",
+      "nodules": 2,
+      "detections": 21,
+      "hits": 1,
+      "device": "cuda",
+      "seconds": 14.03
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.278660284797073139172446973682",
+      "nodules": 0,
+      "detections": 7,
+      "hits": 0,
+      "device": "cuda",
+      "seconds": 11.75
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.280972147860943609388015648430",
+      "nodules": 0,
+      "detections": 14,
+      "hits": 0,
+      "device": "cuda",
+      "seconds": 13.67
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.281489753704424911132261151767",
+      "nodules": 1,
+      "detections": 5,
+      "hits": 1,
+      "device": "cuda",
+      "seconds": 7.11
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.293757615532132808762625441831",
+      "nodules": 2,
+      "detections": 7,
+      "hits": 1,
+      "device": "cuda",
+      "seconds": 14.07
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.294188507421106424248264912111",
+      "nodules": 3,
+      "detections": 19,
+      "hits": 3,
+      "device": "cuda",
+      "seconds": 7.2
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.295298571102631191572192562523",
+      "nodules": 2,
+      "detections": 10,
+      "hits": 2,
+      "device": "cuda",
+      "seconds": 10.14
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.295420274214095686326263147663",
+      "nodules": 5,
+      "detections": 27,
+      "hits": 2,
+      "device": "cuda",
+      "seconds": 6.83
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.302134342469412607966016057827",
+      "nodules": 0,
+      "detections": 7,
+      "hits": 0,
+      "device": "cuda",
+      "seconds": 9.73
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.303421828981831854739626597495",
+      "nodules": 1,
+      "detections": 19,
+      "hits": 1,
+      "device": "cuda",
+      "seconds": 13.89
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.305858704835252413616501469037",
+      "nodules": 2,
+      "detections": 28,
+      "hits": 1,
+      "device": "cuda",
+      "seconds": 12.93
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.310548927038333190233889983845",
+      "nodules": 1,
+      "detections": 12,
+      "hits": 1,
+      "device": "cuda",
+      "seconds": 13.5
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.310626494937915759224334597176",
+      "nodules": 0,
+      "detections": 4,
+      "hits": 0,
+      "device": "cuda",
+      "seconds": 7.34
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.311981398931043315779172047718",
+      "nodules": 0,
+      "detections": 41,
+      "hits": 0,
+      "device": "cuda",
+      "seconds": 16.73
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.313334055029671473836954456733",
+      "nodules": 1,
+      "detections": 9,
+      "hits": 1,
+      "device": "cuda",
+      "seconds": 13.18
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.313605260055394498989743099991",
+      "nodules": 1,
+      "detections": 5,
+      "hits": 1,
+      "device": "cuda",
+      "seconds": 14.65
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.313835996725364342034830119490",
+      "nodules": 1,
+      "detections": 5,
+      "hits": 1,
+      "device": "cuda",
+      "seconds": 13.96
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.317087518531899043292346860596",
+      "nodules": 1,
+      "detections": 11,
+      "hits": 1,
+      "device": "cuda",
+      "seconds": 13.23
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.323302986710576400812869264321",
+      "nodules": 1,
+      "detections": 10,
+      "hits": 1,
+      "device": "cuda",
+      "seconds": 13.19
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.323859712968543712594665815359",
+      "nodules": 2,
+      "detections": 10,
+      "hits": 2,
+      "device": "cuda",
+      "seconds": 7.91
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.332453873575389860371315979768",
+      "nodules": 0,
+      "detections": 12,
+      "hits": 0,
+      "device": "cuda",
+      "seconds": 13.52
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.333145094436144085379032922488",
+      "nodules": 1,
+      "detections": 16,
+      "hits": 0,
+      "device": "cuda",
+      "seconds": 14.97
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.334517907433161353885866806005",
+      "nodules": 3,
+      "detections": 12,
+      "hits": 2,
+      "device": "cuda",
+      "seconds": 10.0
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.395623571499047043765181005112",
+      "nodules": 1,
+      "detections": 1,
+      "hits": 0,
+      "device": "cuda",
+      "seconds": 10.67
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.397062004302272014259317520874",
+      "nodules": 0,
+      "detections": 5,
+      "hits": 0,
+      "device": "cuda",
+      "seconds": 15.08
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.404364125369979066736354549484",
+      "nodules": 1,
+      "detections": 6,
+      "hits": 1,
+      "device": "cuda",
+      "seconds": 7.36
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.417815314896088956784723476543",
+      "nodules": 1,
+      "detections": 6,
+      "hits": 1,
+      "device": "cuda",
+      "seconds": 5.91
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.430109407146633213496148200410",
+      "nodules": 3,
+      "detections": 23,
+      "hits": 3,
+      "device": "cuda",
+      "seconds": 14.82
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.450501966058662668272378865145",
+      "nodules": 2,
+      "detections": 13,
+      "hits": 1,
+      "device": "cuda",
+      "seconds": 12.91
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.511347030803753100045216493273",
+      "nodules": 3,
+      "detections": 27,
+      "hits": 3,
+      "device": "cuda",
+      "seconds": 14.03
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.525937963993475482158828421281",
+      "nodules": 1,
+      "detections": 34,
+      "hits": 1,
+      "device": "cuda",
+      "seconds": 14.85
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.534006575256943390479252771547",
+      "nodules": 3,
+      "detections": 20,
+      "hits": 3,
+      "device": "cuda",
+      "seconds": 14.53
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.534083630500464995109143618896",
+      "nodules": 3,
+      "detections": 11,
+      "hits": 1,
+      "device": "cuda",
+      "seconds": 12.41
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.564534197011295112247542153557",
+      "nodules": 0,
+      "detections": 9,
+      "hits": 0,
+      "device": "cuda",
+      "seconds": 23.95
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.566816709786169715745131047975",
+      "nodules": 1,
+      "detections": 9,
+      "hits": 1,
+      "device": "cuda",
+      "seconds": 14.04
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.621916089407825046337959219998",
+      "nodules": 1,
+      "detections": 6,
+      "hits": 1,
+      "device": "cuda",
+      "seconds": 16.2
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.640729228179368154416184318668",
+      "nodules": 1,
+      "detections": 9,
+      "hits": 1,
+      "device": "cuda",
+      "seconds": 13.82
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.657775098760536289051744981056",
+      "nodules": 0,
+      "detections": 2,
+      "hits": 0,
+      "device": "cuda",
+      "seconds": 12.69
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.716498695101447665580610403574",
+      "nodules": 1,
+      "detections": 22,
+      "hits": 1,
+      "device": "cuda",
+      "seconds": 8.03
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.724251104254976962355686318345",
+      "nodules": 2,
+      "detections": 19,
+      "hits": 2,
+      "device": "cuda",
+      "seconds": 15.36
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.752756872840730509471096155114",
+      "nodules": 1,
+      "detections": 6,
+      "hits": 1,
+      "device": "cuda",
+      "seconds": 14.77
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.805925269324902055566754756843",
+      "nodules": 1,
+      "detections": 29,
+      "hits": 1,
+      "device": "cuda",
+      "seconds": 17.56
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.826812708000318290301835871780",
+      "nodules": 2,
+      "detections": 8,
+      "hits": 2,
+      "device": "cuda",
+      "seconds": 10.44
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.832260670372728970918746541371",
+      "nodules": 2,
+      "detections": 16,
+      "hits": 2,
+      "device": "cuda",
+      "seconds": 15.87
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.868211851413924881662621747734",
+      "nodules": 3,
+      "detections": 15,
+      "hits": 3,
+      "device": "cuda",
+      "seconds": 16.22
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.898642529028521482602829374444",
+      "nodules": 2,
+      "detections": 8,
+      "hits": 1,
+      "device": "cuda",
+      "seconds": 4.67
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.905371958588660410240398317235",
+      "nodules": 1,
+      "detections": 15,
+      "hits": 1,
+      "device": "cuda",
+      "seconds": 15.72
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.975254950136384517744116790879",
+      "nodules": 0,
+      "detections": 7,
+      "hits": 0,
+      "device": "cuda",
+      "seconds": 8.48
+    },
+    {
+      "uid": "1.3.6.1.4.1.14519.5.2.1.6279.6001.979083010707182900091062408058",
+      "nodules": 1,
+      "detections": 25,
+      "hits": 1,
+      "device": "cuda",
+      "seconds": 9.81
+    }
+  ]
+}

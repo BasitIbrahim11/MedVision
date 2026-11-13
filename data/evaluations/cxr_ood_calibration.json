@@ -1,0 +1,53 @@
+{
+  "generated_at": "2026-11-08T15:40:21+00:00",
+  "environment": {
+    "python": "3.12.3",
+    "torch": "2.11.0+cu128",
+    "device": "NVIDIA GeForce RTX 4070",
+    "platform": "Linux-7.0.0-42-generic-x86_64-with-glibc2.39"
+  },
+  "model_id": "xrv-resnet-ae-101-elastic",
+  "task": "Out-of-distribution gate for the chest X-ray classifier",
+  "dataset": "Montgomery + PneumoniaMNIST (in-distribution); MedMNIST non-CXR sets (out-of-distribution)",
+  "independent_of_training_data": true,
+  "n": 2642,
+  "threshold": 14515.881953124994,
+  "description": "99th percentile of reconstruction MSE on 662 in-distribution calibration CXRs",
+  "metrics": {
+    "threshold_mse": 14515.88,
+    "test_in_distribution_false_rejection_rate": 0.0016,
+    "ood_rejection_rate_overall": 0.174,
+    "auroc_id_vs_ood": 0.4328,
+    "ood_rejected_ultrasound": 0.75,
+    "ood_rejected_abdominal_CT": 0.3933,
+    "ood_rejected_dermatology": 0.0033,
+    "ood_rejected_blood_microscopy": 0.0,
+    "ood_rejected_retinal_fundus": 0.0
+  },
+  "notes": [
+    "Low-resolution MedMNIST images (128-224 px) stand in for real out-of-domain uploads.",
+    "The gate detects inputs unlike frontal CXRs; it cannot detect CXRs that are merely unusual (e.g. paediatric, post-operative) - those can still pass and be misclassified."
+  ],
+  "per_set": {
+    "ultrasound": {
+      "n": 156,
+      "rejected_fraction": 0.75
+    },
+    "abdominal CT": {
+      "n": 300,
+      "rejected_fraction": 0.3933
+    },
+    "dermatology": {
+      "n": 300,
+      "rejected_fraction": 0.0033
+    },
+    "blood microscopy": {
+      "n": 300,
+      "rejected_fraction": 0.0
+    },
+    "retinal fundus": {
+      "n": 300,
+      "rejected_fraction": 0.0
+    }
+  }
+}

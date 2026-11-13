@@ -1,0 +1,1277 @@
+{
+  "generated_at": "2026-11-08T15:10:28+00:00",
+  "environment": {
+    "python": "3.12.3",
+    "torch": "2.11.0+cu128",
+    "device": "NVIDIA GeForce RTX 4070",
+    "platform": "Linux-7.0.0-42-generic-x86_64-with-glibc2.39"
+  },
+  "model_id": "xrv-chestxdet-pspnet",
+  "task": "Lung field segmentation (both lungs, and per side)",
+  "dataset": "NLM Montgomery County CXR set (138 images, manual lung masks)",
+  "dataset_url": "https://openi.nlm.nih.gov/imgs/collections/NLM-MontgomeryCXRSet.zip",
+  "independent_of_training_data": true,
+  "n": 138,
+  "metrics": {
+    "dice_both_lungs_mean": 0.8679,
+    "dice_both_lungs_mean_95ci": [
+      0.8636,
+      0.8719
+    ],
+    "dice_both_lungs_median": 0.8715,
+    "dice_both_lungs_min": 0.7916,
+    "iou_both_lungs_mean": 0.7675,
+    "dice_patient_right_lung_mean": 0.8988,
+    "dice_patient_left_lung_mean": 0.8331,
+    "mean_gt_fraction_outside_centre_crop": 0.0081
+  },
+  "notes": [
+    "Montgomery 'leftMask' centroid lies at x = 0.29 of image width (image left), i.e. the patient's right lung in a PA film; per-side Dice uses that mapping.",
+    "Lung tissue outside the square centre crop is never seen by the model and counts as false negative.",
+    "Dice = 2|A\u2229B| / (|A|+|B|); 95% CI by 2000-sample bootstrap over images."
+  ],
+  "per_image": [
+    {
+      "file": "MCUCXR_0001_0.png",
+      "dice_both": 0.8773915216497629,
+      "iou_both": 0.7815650233990392,
+      "dice_right": 0.8928717341502477,
+      "dice_left": 0.8612452499537772,
+      "gt_outside_crop_fraction": 0.0,
+      "gt_left_mask_centroid_x_frac": 0.34562131231591514
+    },
+    {
+      "file": "MCUCXR_0002_0.png",
+      "dice_both": 0.8305672524634818,
+      "iou_both": 0.7102308826335869,
+      "dice_right": 0.8537544132278954,
+      "dice_left": 0.807267456092364,
+      "gt_outside_crop_fraction": 0.0,
+      "gt_left_mask_centroid_x_frac": 0.29924568465235907
+    },
+    {
+      "file": "MCUCXR_0003_0.png",
+      "dice_both": 0.8467910269505964,
+      "iou_both": 0.7342910493589436,
+      "dice_right": 0.8467403501182031,
+      "dice_left": 0.8468468988143254,
+      "gt_outside_crop_fraction": 0.0,
+      "gt_left_mask_centroid_x_frac": 0.2811083840670883
+    },
+    {
+      "file": "MCUCXR_0004_0.png",
+      "dice_both": 0.866030097391323,
+      "iou_both": 0.7637152409416128,
+      "dice_right": 0.8894519948317338,
+      "dice_left": 0.8394489990789052,
+      "gt_outside_crop_fraction": 0.0012364520551488658,
+      "gt_left_mask_centroid_x_frac": 0.31949610634591996
+    },
+    {
+      "file": "MCUCXR_0005_0.png",
+      "dice_both": 0.8750532673408232,
+      "iou_both": 0.777861957314504,
+      "dice_right": 0.9114799858190701,
+      "dice_left": 0.8371476638029653,
+      "gt_outside_crop_fraction": 0.0006302031539507818,
+      "gt_left_mask_centroid_x_frac": 0.2528254618225743
+    },
+    {
+      "file": "MCUCXR_0006_0.png",
+      "dice_both": 0.8639438362574814,
+      "iou_both": 0.7604763424823862,
+      "dice_right": 0.9085398203078879,
+      "dice_left": 0.817325901188909,
+      "gt_outside_crop_fraction": 0.0,
+      "gt_left_mask_centroid_x_frac": 0.34814732780102725
+    },
+    {
+      "file": "MCUCXR_0008_0.png",
+      "dice_both": 0.8725045630810836,
+      "iou_both": 0.7738430990597699,
+      "dice_right": 0.9045677937562421,
+      "dice_left": 0.8379869125109134,
+      "gt_outside_crop_fraction": 0.011044672445533319,
+      "gt_left_mask_centroid_x_frac": 0.2740941063793582
+    },
+    {
+      "file": "MCUCXR_0011_0.png",
+      "dice_both": 0.8919018271437856,
+      "iou_both": 0.8048942313882127,
+      "dice_right": 0.9032326934009268,
+      "dice_left": 0.8791283560897876,
+      "gt_outside_crop_fraction": 0.011251967040528173,
+      "gt_left_mask_centroid_x_frac": 0.2722129036659927
+    },
+    {
+      "file": "MCUCXR_0013_0.png",
+      "dice_both": 0.869898154216373,
+      "iou_both": 0.7697519984255706,
+      "dice_right": 0.9371419974248725,
+      "dice_left": 0.7985085178633328,
+      "gt_outside_crop_fraction": 0.0,
+      "gt_left_mask_centroid_x_frac": 0.33658072070806766
+    },
+    {
+      "file": "MCUCXR_0015_0.png",
+      "dice_both": 0.8527937986266949,
+      "iou_both": 0.743365750294783,
+      "dice_right": 0.8891218640090941,
+      "dice_left": 0.8143519806205234,
+      "gt_outside_crop_fraction": 0.0,
+      "gt_left_mask_centroid_x_frac": 0.2999124044978986
+    },
+    {
+      "file": "MCUCXR_0016_0.png",
+      "dice_both": 0.8876539241823703,
+      "iou_both": 0.7980015783576173,
+      "dice_right": 0.9257893328312123,
+      "dice_left": 0.8517945558235233,
+      "gt_outside_crop_fraction": 0.0,
+      "gt_left_mask_centroid_x_frac": 0.3205401728365291
+    },
+    {
+      "file": "MCUCXR_0017_0.png",
+      "dice_both": 0.8825467227439434,
+      "iou_both": 0.7897840032391028,
+      "dice_right": 0.8899134699793981,
+      "dice_left": 0.8744046447767967,
+      "gt_outside_crop_fraction": 0.0,
+      "gt_left_mask_centroid_x_frac": 0.35358033512770565
+    },
+    {
+      "file": "MCUCXR_0019_0.png",
+      "dice_both": 0.8766500998445445,
+      "iou_both": 0.7803891732426633,
+      "dice_right": 0.9052288501901296,
+      "dice_left": 0.8462187302203394,
+      "gt_outside_crop_fraction": 0.008916011073289926,
+      "gt_left_mask_centroid_x_frac": 0.2895316493456986
+    },
+    {
+      "file": "MCUCXR_0020_0.png",
+      "dice_both": 0.9020014038276315,
+      "iou_both": 0.821495953612341,
+      "dice_right": 0.9234216275102703,
+      "dice_left": 0.8801942520034816,
+      "gt_outside_crop_fraction": 0.0,
+      "gt_left_mask_centroid_x_frac": 0.29450803082043475
+    },
+    {
+      "file": "MCUCXR_0021_0.png",
+      "dice_both": 0.8643884518850335,
+      "iou_both": 0.7611656057213018,
+      "dice_right": 0.8853660538325765,
+      "dice_left": 0.8394330734092446,
+      "gt_outside_crop_fraction": 0.00926044364569896,
+      "gt_left_mask_centroid_x_frac": 0.27522460911592184
+    },
+    {
+      "file": "MCUCXR_0022_0.png",
+      "dice_both": 0.9098057613424126,
+      "iou_both": 0.8345354699935891,
+      "dice_right": 0.9251436019679743,
+      "dice_left": 0.8937842149929005,
+      "gt_outside_crop_fraction": 0.0,
+      "gt_left_mask_centroid_x_frac": 0.29463815437057056
+    },
+    {
+      "file": "MCUCXR_0023_0.png",
+      "dice_both": 0.9076518155180058,
+      "iou_both": 0.8309180428110714,
+      "dice_right": 0.9231074880446977,
+      "dice_left": 0.8916360263491659,
+      "gt_outside_crop_fraction": 0.0054923651511395956,
+      "gt_left_mask_centroid_x_frac": 0.2770056169756854
+    },
+    {
+      "file": "MCUCXR_0024_0.png",
+      "dice_both": 0.8364089172889743,
+      "iou_both": 0.7188168848288551,
+      "dice_right": 0.904332198090448,
+      "dice_left": 0.766133190358223,
+      "gt_outside_crop_fraction": 0.050101691271522766,
+      "gt_left_mask_centroid_x_frac": 0.3297986908930815
+    },
+    {
+      "file": "MCUCXR_0026_0.png",
+      "dice_both": 0.8193885030254715,
+      "iou_both": 0.6940373739585476,
+      "dice_right": 0.8793018332816167,
+      "dice_left": 0.7518996050176392,
+      "gt_outside_crop_fraction": 0.0526112338458984,
+      "gt_left_mask_centroid_x_frac": 0.31883576758894516
+    },
+    {
+      "file": "MCUCXR_0027_0.png",
+      "dice_both": 0.8272878300222757,
+      "iou_both": 0.7054483198873855,
+      "dice_right": 0.868862016402337,
+      "dice_left": 0.7777344854260851,
+      "gt_outside_crop_fraction": 0.028156415199749405,
+      "gt_left_mask_centroid_x_frac": 0.28145849346499324
+    },
+    {
+      "file": "MCUCXR_0028_0.png",
+      "dice_both": 0.8346629740582189,
+      "iou_both": 0.7162417013084056,
+      "dice_right": 0.8660836763076303,
+      "dice_left": 0.7986980317785008,
+      "gt_outside_crop_fraction": 0.027517719754250696,
+      "gt_left_mask_centroid_x_frac": 0.2978245259508742
+    },
+    {
+      "file": "MCUCXR_0029_0.png",
+      "dice_both": 0.8762871209692106,
+      "iou_both": 0.7798140764614307,
+      "dice_right": 0.900900840323049,
+      "dice_left": 0.8497856432208502,
+      "gt_outside_crop_fraction": 0.0,
+      "gt_left_mask_centroid_x_frac": 0.2861312412391831
+    },
+    {
+      "file": "MCUCXR_0030_0.png",
+      "dice_both": 0.8967876712928207,
+      "iou_both": 0.8128876445241856,
+      "dice_right": 0.9163504251120538,
+      "dice_left": 0.8761947727426217,
+      "gt_outside_crop_fraction": 0.009986241566269026,
+      "gt_left_mask_centroid_x_frac": 0.2698868826752822
+    },
+    {
+      "file": "MCUCXR_0031_0.png",
+      "dice_both": 0.9096164010114469,
+      "iou_both": 0.8342168773037424,
+      "dice_right": 0.9508004187922383,
+      "dice_left": 0.8666277580768286,
+      "gt_outside_crop_fraction": 0.0026401370623130123,
+      "gt_left_mask_centroid_x_frac": 0.28615024763064656
+    },
+    {
+      "file": "MCUCXR_0035_0.png",
+      "dice_both": 0.8586485451353975,
+      "iou_both": 0.752308626300615,
+      "dice_right": 0.9021245347783328,
+      "dice_left": 0.8061341638235495,
+      "gt_outside_crop_fraction": 0.016554962206032475,
+      "gt_left_mask_centroid_x_frac": 0.2945905632561453
+    },
+    {
+      "file": "MCUCXR_0038_0.png",
+      "dice_both": 0.8538050671490346,
+      "iou_both": 0.7449038925912361,
+      "dice_right": 0.8870323229284787,
+      "dice_left": 0.815026064105244,
+      "gt_outside_crop_fraction": 0.03273896342708751,
+      "gt_left_mask_centroid_x_frac": 0.3396681291521172
+    },
+    {
+      "file": "MCUCXR_0040_0.png",
+      "dice_both": 0.8874254883854651,
+      "iou_both": 0.7976324094443434,
+      "dice_right": 0.893921473891846,
+      "dice_left": 0.8804982427765119,
+      "gt_outside_crop_fraction": 0.0,
+      "gt_left_mask_centroid_x_frac": 0.22514141817657612
+    },
+    {
+      "file": "MCUCXR_0041_0.png",
+      "dice_both": 0.8760167950118096,
+      "iou_both": 0.7793860185135185,
+      "dice_right": 0.9199917995859297,
+      "dice_left": 0.8272380805322964,
+      "gt_outside_crop_fraction": 0.0,
+      "gt_left_mask_centroid_x_frac": 0.36701108541865823
+    },
+    {
+      "file": "MCUCXR_0042_0.png",
+      "dice_both": 0.8672542405551272,
+      "iou_both": 0.765621264369283,
+      "dice_right": 0.8957491085185336,
+      "dice_left": 0.8348357566798693,
+      "gt_outside_crop_fraction": 0.0,
+      "gt_left_mask_centroid_x_frac": 0.3936981835491443
+    },
+    {
+      "file": "MCUCXR_0043_0.png",
+      "dice_both": 0.8558745292664957,
+      "iou_both": 0.7480600258971513,
+      "dice_right": 0.848250149755302,
+      "dice_left": 0.8626351023939406,
+      "gt_outside_crop_fraction": 0.0018141309404712213,
+      "gt_left_mask_centroid_x_frac": 0.36036243095731174
+    },
+    {
+      "file": "MCUCXR_0044_0.png",
+      "dice_both": 0.8770739042744137,
+      "iou_both": 0.7810611113349238,
+      "dice_right": 0.8750785306771387,
+      "dice_left": 0.8791723479343847,
+      "gt_outside_crop_fraction": 0.0,
+      "gt_left_mask_centroid_x_frac": 0.26896535916383874
+    },
+    {
+      "file": "MCUCXR_0045_0.png",
+      "dice_both": 0.8775505164148626,
+      "iou_both": 0.7818173817604155,
+      "dice_right": 0.9358503625703187,
+      "dice_left": 0.8138414578145423,
+      "gt_outside_crop_fraction": 0.0,
+      "gt_left_mask_centroid_x_frac": 0.317326719215705
+    },
+    {
+      "file": "MCUCXR_0046_0.png",
+      "dice_both": 0.9043791612837205,
+      "iou_both": 0.825449032480403,
+      "dice_right": 0.9435885611695222,
+      "dice_left": 0.8630704172427041,
+      "gt_outside_crop_fraction": 0.0,
+      "gt_left_mask_centroid_x_frac": 0.24233973058828112
+    },
+    {
+      "file": "MCUCXR_0047_0.png",
+      "dice_both": 0.8562821050337329,
+      "iou_both": 0.7486829652682737,
+      "dice_right": 0.9136104131658958,
+      "dice_left": 0.789043096372571,
+      "gt_outside_crop_fraction": 0.0,
+      "gt_left_mask_centroid_x_frac": 0.2548122981067986
+    },
+    {
+      "file": "MCUCXR_0048_0.png",
+      "dice_both": 0.8375030147318412,
+      "iou_both": 0.7204345691603237,
+      "dice_right": 0.9071398585344235,
+      "dice_left": 0.7595694448149224,
+      "gt_outside_crop_fraction": 0.06308870343643677,
+      "gt_left_mask_centroid_x_frac": 0.3059388831042616
+    },
+    {
+      "file": "MCUCXR_0049_0.png",
+      "dice_both": 0.8587749869386236,
+      "iou_both": 0.7525027729938458,
+      "dice_right": 0.9268974062569938,
+      "dice_left": 0.7780606673798802,
+      "gt_outside_crop_fraction": 0.01584422869885518,
+      "gt_left_mask_centroid_x_frac": 0.281346743043781
+    },
+    {
+      "file": "MCUCXR_0051_0.png",
+      "dice_both": 0.8913675123619466,
+      "iou_both": 0.8040243473840543,
+      "dice_right": 0.9201212192754752,
+      "dice_left": 0.8607849397814094,
+      "gt_outside_crop_fraction": 0.0010838573258230043,
+      "gt_left_mask_centroid_x_frac": 0.23595388823366373
+    },
+    {
+      "file": "MCUCXR_0052_0.png",
+      "dice_both": 0.7916003788865801,
+      "iou_both": 0.6550816179147748,
+      "dice_right": 0.8714648977207597,
+      "dice_left": 0.6956149223868837,
+      "gt_outside_crop_fraction": 0.09826829092210292,
+      "gt_left_mask_centroid_x_frac": 0.27983989432782186
+    },
+    {
+      "file": "MCUCXR_0053_0.png",
+      "dice_both": 0.8442644550119482,
+      "iou_both": 0.7304996879893284,
+      "dice_right": 0.893747220738715,
+      "dice_left": 0.7828397934463853,
+      "gt_outside_crop_fraction": 0.0253647404981262,
+      "gt_left_mask_centroid_x_frac": 0.28342254229623587
+    },
+    {
+      "file": "MCUCXR_0054_0.png",
+      "dice_both": 0.8734844637476457,
+      "iou_both": 0.7753860782546488,
+      "dice_right": 0.8936089086443612,
+      "dice_left": 0.8528276886181803,
+      "gt_outside_crop_fraction": 0.00978736144198565,
+      "gt_left_mask_centroid_x_frac": 0.2665398939670959
+    },
+    {
+      "file": "MCUCXR_0055_0.png",
+      "dice_both": 0.8605506286366528,
+      "iou_both": 0.7552337561141543,
+      "dice_right": 0.8921919571942145,
+      "dice_left": 0.8257228029897704,
+      "gt_outside_crop_fraction": 0.0,
+      "gt_left_mask_centroid_x_frac": 0.27751150207268666
+    },
+    {
+      "file": "MCUCXR_0056_0.png",
+      "dice_both": 0.8595265877053803,
+      "iou_both": 0.7536577165582689,
+      "dice_right": 0.8740353612677706,
+      "dice_left": 0.8436479795419938,
+      "gt_outside_crop_fraction": 0.0,
+      "gt_left_mask_centroid_x_frac": 0.24448341525811682
+    },
+    {
+      "file": "MCUCXR_0057_0.png",
+      "dice_both": 0.8637309585634539,
+      "iou_both": 0.7601465208199887,
+      "dice_right": 0.883489518728465,
+      "dice_left": 0.8419420573903607,
+      "gt_outside_crop_fraction": 0.0004919993386789419,
+      "gt_left_mask_centroid_x_frac": 0.274035119630836
+    },
+    {
+      "file": "MCUCXR_0058_0.png",
+      "dice_both": 0.8627811768895517,
+      "iou_both": 0.7586764827983833,
+      "dice_right": 0.8636445079236168,
+      "dice_left": 0.8618587611749158,
+      "gt_outside_crop_fraction": 0.0023481639741619502,
+      "gt_left_mask_centroid_x_frac": 0.2677068539679811
+    },
+    {
+      "file": "MCUCXR_0059_0.png",
+      "dice_both": 0.8568990586487206,
+      "iou_both": 0.7496267631761071,
+      "dice_right": 0.8950804134962965,
+      "dice_left": 0.814863786227409,
+      "gt_outside_crop_fraction": 0.03776476915169813,
+      "gt_left_mask_centroid_x_frac": 0.23987920510820862
+    },
+    {
+      "file": "MCUCXR_0060_0.png",
+      "dice_both": 0.87516300003701,
+      "iou_both": 0.778035395409117,
+      "dice_right": 0.9124300747018155,
+      "dice_left": 0.8306783914299571,
+      "gt_outside_crop_fraction": 0.0,
+      "gt_left_mask_centroid_x_frac": 0.3351242902229129
+    },
+    {
+      "file": "MCUCXR_0061_0.png",
+      "dice_both": 0.802408453170775,
+      "iou_both": 0.6700184677282107,
+      "dice_right": 0.8536939181687314,
+      "dice_left": 0.7424887167599526,
+      "gt_outside_crop_fraction": 0.0,
+      "gt_left_mask_centroid_x_frac": 0.3377661150527551
+    },
+    {
+      "file": "MCUCXR_0062_0.png",
+      "dice_both": 0.838971425769919,
+      "iou_both": 0.722610489002194,
+      "dice_right": 0.8825103669632276,
+      "dice_left": 0.7903942260062526,
+      "gt_outside_crop_fraction": 0.007285142493858045,
+      "gt_left_mask_centroid_x_frac": 0.28204874207380365
+    },
+    {
+      "file": "MCUCXR_0063_0.png",
+      "dice_both": 0.8531256088298448,
+      "iou_both": 0.7438701355598334,
+      "dice_right": 0.9142253055338573,
+      "dice_left": 0.7901045073431102,
+      "gt_outside_crop_fraction": 0.0,
+      "gt_left_mask_centroid_x_frac": 0.248828445725016
+    },
+    {
+      "file": "MCUCXR_0064_0.png",
+      "dice_both": 0.8658150603939947,
+      "iou_both": 0.763380847478686,
+      "dice_right": 0.9357100224514131,
+      "dice_left": 0.786342655547289,
+      "gt_outside_crop_fraction": 0.0,
+      "gt_left_mask_centroid_x_frac": 0.2789663263685185
+    },
+    {
+      "file": "MCUCXR_0068_0.png",
+      "dice_both": 0.8791119389426156,
+      "iou_both": 0.7842994938435777,
+      "dice_right": 0.8876435152518731,
+      "dice_left": 0.8707133989756964,
+      "gt_outside_crop_fraction": 0.000560192478705012,
+      "gt_left_mask_centroid_x_frac": 0.25643911100828043
+    },
+    {
+      "file": "MCUCXR_0069_0.png",
+      "dice_both": 0.8789522879957198,
+      "iou_both": 0.7840453877063566,
+      "dice_right": 0.890263971664142,
+      "dice_left": 0.8670107144200452,
+      "gt_outside_crop_fraction": 0.00010207880589231898,
+      "gt_left_mask_centroid_x_frac": 0.23710478293589451
+    },
+    {
+      "file": "MCUCXR_0070_0.png",
+      "dice_both": 0.8455401273836236,
+      "iou_both": 0.7324118814691745,
+      "dice_right": 0.864656348122091,
+      "dice_left": 0.8253176508157999,
+      "gt_outside_crop_fraction": 0.0,
+      "gt_left_mask_centroid_x_frac": 0.33372192495193326
+    },
+    {
+      "file": "MCUCXR_0071_0.png",
+      "dice_both": 0.8666540838834428,
+      "iou_both": 0.7646862900014307,
+      "dice_right": 0.8768974593078005,
+      "dice_left": 0.855720481252004,
+      "gt_outside_crop_fraction": 0.0019853743956146203,
+      "gt_left_mask_centroid_x_frac": 0.2951951510214964
+    },
+    {
+      "file": "MCUCXR_0072_0.png",
+      "dice_both": 0.8651686869095512,
+      "iou_both": 0.7623764668190779,
+      "dice_right": 0.9151080437921091,
+      "dice_left": 0.8133338924961833,
+      "gt_outside_crop_fraction": 0.003971764183562537,
+      "gt_left_mask_centroid_x_frac": 0.28385020514943604
+    },
+    {
+      "file": "MCUCXR_0074_0.png",
+      "dice_both": 0.8548023073578999,
+      "iou_both": 0.7464233580367898,
+      "dice_right": 0.9073236992381463,
+      "dice_left": 0.7941074714469087,
+      "gt_outside_crop_fraction": 0.0021443812422512276,
+      "gt_left_mask_centroid_x_frac": 0.26535832117404223
+    },
+    {
+      "file": "MCUCXR_0075_0.png",
+      "dice_both": 0.8814300328517487,
+      "iou_both": 0.7879972274768997,
+      "dice_right": 0.8934568030246579,
+      "dice_left": 0.8680573318886357,
+      "gt_outside_crop_fraction": 0.0,
+      "gt_left_mask_centroid_x_frac": 0.2605960489206709
+    },
+    {
+      "file": "MCUCXR_0077_0.png",
+      "dice_both": 0.8587648374925714,
+      "iou_both": 0.7524871873083225,
+      "dice_right": 0.899287246503711,
+      "dice_left": 0.8124738134157928,
+      "gt_outside_crop_fraction": 0.0,
+      "gt_left_mask_centroid_x_frac": 0.3452100571711114
+    },
+    {
+      "file": "MCUCXR_0079_0.png",
+      "dice_both": 0.91026829630688,
+      "iou_both": 0.8353141357840326,
+      "dice_right": 0.9415460045037212,
+      "dice_left": 0.8788557633331101,
+      "gt_outside_crop_fraction": 0.0,
+      "gt_left_mask_centroid_x_frac": 0.30869853963170296
+    },
+    {
+      "file": "MCUCXR_0080_0.png",
+      "dice_both": 0.846861343041809,
+      "iou_both": 0.7343968029618432,
+      "dice_right": 0.8704660527550522,
+      "dice_left": 0.8219835845457334,
+      "gt_outside_crop_fraction": 0.0,
+      "gt_left_mask_centroid_x_frac": 0.3969766970436133
+    },
+    {
+      "file": "MCUCXR_0081_0.png",
+      "dice_both": 0.8912588838181285,
+      "iou_both": 0.8038475986958271,
+      "dice_right": 0.9053747874851759,
+      "dice_left": 0.8751212872900718,
+      "gt_outside_crop_fraction": 0.0002577602153522451,
+      "gt_left_mask_centroid_x_frac": 0.2774148723915022
+    },
+    {
+      "file": "MCUCXR_0082_0.png",
+      "dice_both": 0.8858721973836607,
+      "iou_both": 0.7951261922585011,
+      "dice_right": 0.888516060741196,
+      "dice_left": 0.8830106761026543,
+      "gt_outside_crop_fraction": 0.005898194911876938,
+      "gt_left_mask_centroid_x_frac": 0.23506971581428815
+    },
+    {
+      "file": "MCUCXR_0083_0.png",
+      "dice_both": 0.901004679209708,
+      "iou_both": 0.8198439630860227,
+      "dice_right": 0.9256806641893706,
+      "dice_left": 0.8785700185184346,
+      "gt_outside_crop_fraction": 0.0,
+      "gt_left_mask_centroid_x_frac": 0.35214420768638177
+    },
+    {
+      "file": "MCUCXR_0084_0.png",
+      "dice_both": 0.8270376404656546,
+      "iou_both": 0.7050845525801702,
+      "dice_right": 0.9163104854416594,
+      "dice_left": 0.7347105279829903,
+      "gt_outside_crop_fraction": 0.0,
+      "gt_left_mask_centroid_x_frac": 0.3607850777901804
+    },
+    {
+      "file": "MCUCXR_0085_0.png",
+      "dice_both": 0.857197105863923,
+      "iou_both": 0.7500830722973771,
+      "dice_right": 0.9136084668020015,
+      "dice_left": 0.7990495324571644,
+      "gt_outside_crop_fraction": 0.0,
+      "gt_left_mask_centroid_x_frac": 0.27997864120134835
+    },
+    {
+      "file": "MCUCXR_0086_0.png",
+      "dice_both": 0.8756069316322967,
+      "iou_both": 0.7787373973262102,
+      "dice_right": 0.8976601810493577,
+      "dice_left": 0.8500241743150949,
+      "gt_outside_crop_fraction": 0.006136525692277759,
+      "gt_left_mask_centroid_x_frac": 0.27941521008710407
+    },
+    {
+      "file": "MCUCXR_0087_0.png",
+      "dice_both": 0.8847444201785195,
+      "iou_both": 0.7933109111367467,
+      "dice_right": 0.9184721206635514,
+      "dice_left": 0.8471738301048096,
+      "gt_outside_crop_fraction": 0.0076695107405167304,
+      "gt_left_mask_centroid_x_frac": 0.30199579915827807
+    },
+    {
+      "file": "MCUCXR_0089_0.png",
+      "dice_both": 0.892783036223451,
+      "iou_both": 0.8063307061140967,
+      "dice_right": 0.9275016900414257,
+      "dice_left": 0.8550629826433727,
+      "gt_outside_crop_fraction": 0.014006629876017456,
+      "gt_left_mask_centroid_x_frac": 0.28513690143163556
+    },
+    {
+      "file": "MCUCXR_0090_0.png",
+      "dice_both": 0.8982895005347373,
+      "iou_both": 0.8153589359189553,
+      "dice_right": 0.9369360239720678,
+      "dice_left": 0.8566729423153686,
+      "gt_outside_crop_fraction": 0.005860973583293059,
+      "gt_left_mask_centroid_x_frac": 0.2749175161827722
+    },
+    {
+      "file": "MCUCXR_0091_0.png",
+      "dice_both": 0.8672034740435414,
+      "iou_both": 0.7655421376856112,
+      "dice_right": 0.8815033099825633,
+      "dice_left": 0.8516470576865659,
+      "gt_outside_crop_fraction": 0.0,
+      "gt_left_mask_centroid_x_frac": 0.2621538497746511
+    },
+    {
+      "file": "MCUCXR_0092_0.png",
+      "dice_both": 0.8795801994326395,
+      "iou_both": 0.7850452116137504,
+      "dice_right": 0.9119636297272049,
+      "dice_left": 0.8451650913051644,
+      "gt_outside_crop_fraction": 0.0,
+      "gt_left_mask_centroid_x_frac": 0.3090914417979364
+    },
+    {
+      "file": "MCUCXR_0094_0.png",
+      "dice_both": 0.8582191647248696,
+      "iou_both": 0.7516496495740077,
+      "dice_right": 0.9100402132726265,
+      "dice_left": 0.8006890236323966,
+      "gt_outside_crop_fraction": 0.0,
+      "gt_left_mask_centroid_x_frac": 0.3046529577638044
+    },
+    {
+      "file": "MCUCXR_0095_0.png",
+      "dice_both": 0.8764937582881603,
+      "iou_both": 0.7801414231154455,
+      "dice_right": 0.9510908962712809,
+      "dice_left": 0.7932691765467061,
+      "gt_outside_crop_fraction": 0.0,
+      "gt_left_mask_centroid_x_frac": 0.2894060392341212
+    },
+    {
+      "file": "MCUCXR_0096_0.png",
+      "dice_both": 0.8713686511579047,
+      "iou_both": 0.7720578132548543,
+      "dice_right": 0.9335660914575672,
+      "dice_left": 0.8019464165586196,
+      "gt_outside_crop_fraction": 0.0039720798150429,
+      "gt_left_mask_centroid_x_frac": 0.30312741748651933
+    },
+    {
+      "file": "MCUCXR_0097_0.png",
+      "dice_both": 0.894173373223196,
+      "iou_both": 0.8086017749721564,
+      "dice_right": 0.9389056790140846,
+      "dice_left": 0.842152378955507,
+      "gt_outside_crop_fraction": 0.010724768780524863,
+      "gt_left_mask_centroid_x_frac": 0.32421811279621293
+    },
+    {
+      "file": "MCUCXR_0099_0.png",
+      "dice_both": 0.914265407045895,
+      "iou_both": 0.8420708089979241,
+      "dice_right": 0.9273345198877837,
+      "dice_left": 0.8999362741564507,
+      "gt_outside_crop_fraction": 0.0,
+      "gt_left_mask_centroid_x_frac": 0.27751209701713564
+    },
+    {
+      "file": "MCUCXR_0100_0.png",
+      "dice_both": 0.8601661070923119,
+      "iou_both": 0.7546416301923163,
+      "dice_right": 0.8767042883322057,
+      "dice_left": 0.8427136929445489,
+      "gt_outside_crop_fraction": 0.04156650055726589,
+      "gt_left_mask_centroid_x_frac": 0.2855889695549045
+    },
+    {
+      "file": "MCUCXR_0101_0.png",
+      "dice_both": 0.8811042344931461,
+      "iou_both": 0.7874766011774211,
+      "dice_right": 0.919182622669198,
+      "dice_left": 0.8429827788459536,
+      "gt_outside_crop_fraction": 0.00179697533637646,
+      "gt_left_mask_centroid_x_frac": 0.27000401879915864
+    },
+    {
+      "file": "MCUCXR_0102_0.png",
+      "dice_both": 0.8954964799311079,
+      "iou_both": 0.8107683349666938,
+      "dice_right": 0.9393005126414783,
+      "dice_left": 0.8486685703934572,
+      "gt_outside_crop_fraction": 0.009096740947954022,
+      "gt_left_mask_centroid_x_frac": 0.3003053321436179
+    },
+    {
+      "file": "MCUCXR_0103_0.png",
+      "dice_both": 0.903673504492661,
+      "iou_both": 0.824274071816968,
+      "dice_right": 0.9287678533785692,
+      "dice_left": 0.8780479166632821,
+      "gt_outside_crop_fraction": 0.0,
+      "gt_left_mask_centroid_x_frac": 0.3188535181248182
+    },
+    {
+      "file": "MCUCXR_0104_1.png",
+      "dice_both": 0.9041927428130524,
+      "iou_both": 0.8251384875239923,
+      "dice_right": 0.9319663421997052,
+      "dice_left": 0.8712190033462629,
+      "gt_outside_crop_fraction": 0.0004243834236929316,
+      "gt_left_mask_centroid_x_frac": 0.27285745880654694
+    },
+    {
+      "file": "MCUCXR_0108_1.png",
+      "dice_both": 0.8857825792918563,
+      "iou_both": 0.7949818077058022,
+      "dice_right": 0.9155297114873141,
+      "dice_left": 0.8471229347608102,
+      "gt_outside_crop_fraction": 0.005819905687644994,
+      "gt_left_mask_centroid_x_frac": 0.25275494323328135
+    },
+    {
+      "file": "MCUCXR_0113_1.png",
+      "dice_both": 0.8138348105414247,
+      "iou_both": 0.6861057951910555,
+      "dice_right": 0.8534482087154033,
+      "dice_left": 0.7789034572880621,
+      "gt_outside_crop_fraction": 0.0,
+      "gt_left_mask_centroid_x_frac": 0.2444121697428033
+    },
+    {
+      "file": "MCUCXR_0117_1.png",
+      "dice_both": 0.8154627489177275,
+      "iou_both": 0.6884230514259185,
+      "dice_right": 0.8534247133135507,
+      "dice_left": 0.7794700861795225,
+      "gt_outside_crop_fraction": 0.03247609517423823,
+      "gt_left_mask_centroid_x_frac": 0.23537783605186727
+    },
+    {
+      "file": "MCUCXR_0126_1.png",
+      "dice_both": 0.801717659297505,
+      "iou_both": 0.6690557242356562,
+      "dice_right": 0.6857632415017227,
+      "dice_left": 0.8907341920720389,
+      "gt_outside_crop_fraction": 0.0,
+      "gt_left_mask_centroid_x_frac": 0.23581321590949952
+    },
+    {
+      "file": "MCUCXR_0140_1.png",
+      "dice_both": 0.8798215814472773,
+      "iou_both": 0.7854298626677811,
+      "dice_right": 0.8960615364748381,
+      "dice_left": 0.8628441950982441,
+      "gt_outside_crop_fraction": 0.0,
+      "gt_left_mask_centroid_x_frac": 0.2878004111089697
+    },
+    {
+      "file": "MCUCXR_0141_1.png",
+      "dice_both": 0.8676562841196954,
+      "iou_both": 0.7662481558836256,
+      "dice_right": 0.8937654393600752,
+      "dice_left": 0.837533278455503,
+      "gt_outside_crop_fraction": 0.029974310375382562,
+      "gt_left_mask_centroid_x_frac": 0.20941128141931764
+    },
+    {
+      "file": "MCUCXR_0142_1.png",
+      "dice_both": 0.8776630965703359,
+      "iou_both": 0.7819961135451858,
+      "dice_right": 0.9210075548710294,
+      "dice_left": 0.8293029155986988,
+      "gt_outside_crop_fraction": 0.002579520747626754,
+      "gt_left_mask_centroid_x_frac": 0.27993719581831555
+    },
+    {
+      "file": "MCUCXR_0144_1.png",
+      "dice_both": 0.875241491196455,
+      "iou_both": 0.7781594754304085,
+      "dice_right": 0.8990772756255604,
+      "dice_left": 0.8489647343293276,
+      "gt_outside_crop_fraction": 0.0,
+      "gt_left_mask_centroid_x_frac": 0.23542234937387488
+    },
+    {
+      "file": "MCUCXR_0150_1.png",
+      "dice_both": 0.8716425123855835,
+      "iou_both": 0.7724879056090797,
+      "dice_right": 0.9262889606462986,
+      "dice_left": 0.8026774932510279,
+      "gt_outside_crop_fraction": 0.01895957462503699,
+      "gt_left_mask_centroid_x_frac": 0.23651776440756206
+    },
+    {
+      "file": "MCUCXR_0162_1.png",
+      "dice_both": 0.9041568631399879,
+      "iou_both": 0.8250787295440158,
+      "dice_right": 0.900529713448682,
+      "dice_left": 0.9073811084537412,
+      "gt_outside_crop_fraction": 0.0,
+      "gt_left_mask_centroid_x_frac": 0.21214129126114867
+    },
+    {
+      "file": "MCUCXR_0166_1.png",
+      "dice_both": 0.8917638862763209,
+      "iou_both": 0.8046695782904869,
+      "dice_right": 0.8940018515190368,
+      "dice_left": 0.8897062598695296,
+      "gt_outside_crop_fraction": 0.0011367512648513527,
+      "gt_left_mask_centroid_x_frac": 0.2699231683554493
+    },
+    {
+      "file": "MCUCXR_0170_1.png",
+      "dice_both": 0.8996908912626672,
+      "iou_both": 0.8176710381822737,
+      "dice_right": 0.9014321946212165,
+      "dice_left": 0.8981352440723951,
+      "gt_outside_crop_fraction": 0.0,
+      "gt_left_mask_centroid_x_frac": 0.2960922525256686
+    },
+    {
+      "file": "MCUCXR_0173_1.png",
+      "dice_both": 0.8678219276337963,
+      "iou_both": 0.7665065671339893,
+      "dice_right": 0.929144086473059,
+      "dice_left": 0.7983433939456605,
+      "gt_outside_crop_fraction": 0.006573211160854588,
+      "gt_left_mask_centroid_x_frac": 0.30784817196166053
+    },
+    {
+      "file": "MCUCXR_0182_1.png",
+      "dice_both": 0.8678688293604261,
+      "iou_both": 0.7665797496505123,
+      "dice_right": 0.900017338279766,
+      "dice_left": 0.838939310716922,
+      "gt_outside_crop_fraction": 0.0,
+      "gt_left_mask_centroid_x_frac": 0.31855938054787525
+    },
+    {
+      "file": "MCUCXR_0188_1.png",
+      "dice_both": 0.9179903618668795,
+      "iou_both": 0.8484123703840228,
+      "dice_right": 0.9302358301661173,
+      "dice_left": 0.9062005021898382,
+      "gt_outside_crop_fraction": 0.0015895357224266745,
+      "gt_left_mask_centroid_x_frac": 0.3029997264629653
+    },
+    {
+      "file": "MCUCXR_0194_1.png",
+      "dice_both": 0.8499264929576762,
+      "iou_both": 0.7390192781185404,
+      "dice_right": 0.8468765321814413,
+      "dice_left": 0.8529052287563802,
+      "gt_outside_crop_fraction": 0.011148900421981033,
+      "gt_left_mask_centroid_x_frac": 0.2855389783480804
+    },
+    {
+      "file": "MCUCXR_0195_1.png",
+      "dice_both": 0.8443845041227208,
+      "iou_both": 0.7306794579469627,
+      "dice_right": 0.8620351996646779,
+      "dice_left": 0.8235985710203714,
+      "gt_outside_crop_fraction": 0.0,
+      "gt_left_mask_centroid_x_frac": 0.2690296573545539
+    },
+    {
+      "file": "MCUCXR_0196_1.png",
+      "dice_both": 0.85639656684578,
+      "iou_both": 0.7488579887205454,
+      "dice_right": 0.8940637466837804,
+      "dice_left": 0.8025797675150941,
+      "gt_outside_crop_fraction": 0.02438170646537804,
+      "gt_left_mask_centroid_x_frac": 0.2658010947514837
+    },
+    {
+      "file": "MCUCXR_0203_1.png",
+      "dice_both": 0.8458053053494702,
+      "iou_both": 0.732809905702751,
+      "dice_right": 0.8489412357888861,
+      "dice_left": 0.842625251377707,
+      "gt_outside_crop_fraction": 0.007985360916851703,
+      "gt_left_mask_centroid_x_frac": 0.2047697818324726
+    },
+    {
+      "file": "MCUCXR_0213_1.png",
+      "dice_both": 0.8574917965448864,
+      "iou_both": 0.7505344766468237,
+      "dice_right": 0.898184743908884,
+      "dice_left": 0.8134511776586991,
+      "gt_outside_crop_fraction": 0.0,
+      "gt_left_mask_centroid_x_frac": 0.30776172839662935
+    },
+    {
+      "file": "MCUCXR_0218_1.png",
+      "dice_both": 0.8719185685814673,
+      "iou_both": 0.7729216564490852,
+      "dice_right": 0.8711559951396312,
+      "dice_left": 0.8727317184404938,
+      "gt_outside_crop_fraction": 0.0,
+      "gt_left_mask_centroid_x_frac": 0.23363040797072795
+    },
+    {
+      "file": "MCUCXR_0223_1.png",
+      "dice_both": 0.8681969173403731,
+      "iou_both": 0.767091847196771,
+      "dice_right": 0.9182472364995223,
+      "dice_left": 0.8130241950328307,
+      "gt_outside_crop_fraction": 0.0,
+      "gt_left_mask_centroid_x_frac": 0.3154585959316748
+    },
+    {
+      "file": "MCUCXR_0228_1.png",
+      "dice_both": 0.8990607680060395,
+      "iou_both": 0.8166306930289969,
+      "dice_right": 0.9209732688286929,
+      "dice_left": 0.8744366438874517,
+      "gt_outside_crop_fraction": 0.0017225211547478175,
+      "gt_left_mask_centroid_x_frac": 0.2782934919914787
+    },
+    {
+      "file": "MCUCXR_0243_1.png",
+      "dice_both": 0.8686892222609705,
+      "iou_both": 0.7678608206995792,
+      "dice_right": 0.9397492821894146,
+      "dice_left": 0.7937637592317799,
+      "gt_outside_crop_fraction": 0.013488367356371182,
+      "gt_left_mask_centroid_x_frac": 0.26334193423167584
+    },
+    {
+      "file": "MCUCXR_0251_1.png",
+      "dice_both": 0.8001078492650541,
+      "iou_both": 0.6668164707761277,
+      "dice_right": 0.8225671711780842,
+      "dice_left": 0.7815073873631653,
+      "gt_outside_crop_fraction": 0.0,
+      "gt_left_mask_centroid_x_frac": 0.3591265067861481
+    },
+    {
+      "file": "MCUCXR_0253_1.png",
+      "dice_both": 0.8958860699088449,
+      "iou_both": 0.8114072701128596,
+      "dice_right": 0.9268829525329307,
+      "dice_left": 0.8623574820900245,
+      "gt_outside_crop_fraction": 0.0,
+      "gt_left_mask_centroid_x_frac": 0.2786536054068974
+    },
+    {
+      "file": "MCUCXR_0254_1.png",
+      "dice_both": 0.8772751113786229,
+      "iou_both": 0.7813803009710167,
+      "dice_right": 0.9094085879317952,
+      "dice_left": 0.8432590460621906,
+      "gt_outside_crop_fraction": 0.0,
+      "gt_left_mask_centroid_x_frac": 0.27501517530746467
+    },
+    {
+      "file": "MCUCXR_0255_1.png",
+      "dice_both": 0.8797425270444046,
+      "iou_both": 0.7853038683360568,
+      "dice_right": 0.9289560959030665,
+      "dice_left": 0.828911611817929,
+      "gt_outside_crop_fraction": 0.0025712209064031872,
+      "gt_left_mask_centroid_x_frac": 0.30978129338908167
+    },
+    {
+      "file": "MCUCXR_0258_1.png",
+      "dice_both": 0.8302567043699475,
+      "iou_both": 0.7097768437499364,
+      "dice_right": 0.8698288099056051,
+      "dice_left": 0.7767918865287732,
+      "gt_outside_crop_fraction": 0.0,
+      "gt_left_mask_centroid_x_frac": 0.2378133916368112
+    },
+    {
+      "file": "MCUCXR_0264_1.png",
+      "dice_both": 0.8765221793411824,
+      "iou_both": 0.780186456041635,
+      "dice_right": 0.9117070441644378,
+      "dice_left": 0.8343023187306017,
+      "gt_outside_crop_fraction": 0.00931836451706044,
+      "gt_left_mask_centroid_x_frac": 0.29904435903017745
+    },
+    {
+      "file": "MCUCXR_0266_1.png",
+      "dice_both": 0.8575236133990934,
+      "iou_both": 0.7505832273263835,
+      "dice_right": 0.9107455087066518,
+      "dice_left": 0.7905072354102912,
+      "gt_outside_crop_fraction": 0.0,
+      "gt_left_mask_centroid_x_frac": 0.3345533192872802
+    },
+    {
+      "file": "MCUCXR_0275_1.png",
+      "dice_both": 0.8912982560082946,
+      "iou_both": 0.8039116568891793,
+      "dice_right": 0.9439393051084074,
+      "dice_left": 0.8158833647189717,
+      "gt_outside_crop_fraction": 0.0,
+      "gt_left_mask_centroid_x_frac": 0.23698934437303087
+    },
+    {
+      "file": "MCUCXR_0282_1.png",
+      "dice_both": 0.8738128383836373,
+      "iou_both": 0.7759037468776464,
+      "dice_right": 0.9200542974642698,
+      "dice_left": 0.8147879014607246,
+      "gt_outside_crop_fraction": 0.0,
+      "gt_left_mask_centroid_x_frac": 0.22270328503080836
+    },
+    {
+      "file": "MCUCXR_0289_1.png",
+      "dice_both": 0.8847040884471457,
+      "iou_both": 0.7932460607834113,
+      "dice_right": 0.9352575268053442,
+      "dice_left": 0.8354402778454242,
+      "gt_outside_crop_fraction": 0.0,
+      "gt_left_mask_centroid_x_frac": 0.3021350204520405
+    },
+    {
+      "file": "MCUCXR_0294_1.png",
+      "dice_both": 0.8582329417402825,
+      "iou_both": 0.7516707856753215,
+      "dice_right": 0.9075706304883484,
+      "dice_left": 0.8032901242093001,
+      "gt_outside_crop_fraction": 0.0,
+      "gt_left_mask_centroid_x_frac": 0.30735801920988415
+    },
+    {
+      "file": "MCUCXR_0301_1.png",
+      "dice_both": 0.9052009267723411,
+      "iou_both": 0.826819230037938,
+      "dice_right": 0.9218366649952908,
+      "dice_left": 0.8897482156416098,
+      "gt_outside_crop_fraction": 0.0,
+      "gt_left_mask_centroid_x_frac": 0.3193874284621515
+    },
+    {
+      "file": "MCUCXR_0309_1.png",
+      "dice_both": 0.8423282334333637,
+      "iou_both": 0.727605404018358,
+      "dice_right": 0.8680174278815989,
+      "dice_left": 0.8114393078184275,
+      "gt_outside_crop_fraction": 0.0,
+      "gt_left_mask_centroid_x_frac": 0.33449487075811785
+    },
+    {
+      "file": "MCUCXR_0311_1.png",
+      "dice_both": 0.8199302771881957,
+      "iou_both": 0.6948151124787029,
+      "dice_right": 0.8210505229844363,
+      "dice_left": 0.8185029004870354,
+      "gt_outside_crop_fraction": 0.08389462161913422,
+      "gt_left_mask_centroid_x_frac": 0.2462704212986469
+    },
+    {
+      "file": "MCUCXR_0313_1.png",
+      "dice_both": 0.847083712693456,
+      "iou_both": 0.7347313261333331,
+      "dice_right": 0.8765325914771219,
+      "dice_left": 0.8092852558492327,
+      "gt_outside_crop_fraction": 0.03989686474429964,
+      "gt_left_mask_centroid_x_frac": 0.2865746843952146
+    },
+    {
+      "file": "MCUCXR_0316_1.png",
+      "dice_both": 0.8569699874527849,
+      "iou_both": 0.7497353333208178,
+      "dice_right": 0.887972472734775,
+      "dice_left": 0.8201435147113753,
+      "gt_outside_crop_fraction": 0.019911674625039892,
+      "gt_left_mask_centroid_x_frac": 0.3068045747163121
+    },
+    {
+      "file": "MCUCXR_0331_1.png",
+      "dice_both": 0.8880233573015438,
+      "iou_both": 0.7985989302316275,
+      "dice_right": 0.9256531216458905,
+      "dice_left": 0.8473249066734418,
+      "gt_outside_crop_fraction": 0.0,
+      "gt_left_mask_centroid_x_frac": 0.3144788380363547
+    },
+    {
+      "file": "MCUCXR_0334_1.png",
+      "dice_both": 0.8819553304385807,
+      "iou_both": 0.7888372928646487,
+      "dice_right": 0.8986310450110877,
+      "dice_left": 0.8635578377525909,
+      "gt_outside_crop_fraction": 0.0,
+      "gt_left_mask_centroid_x_frac": 0.2863259951516919
+    },
+    {
+      "file": "MCUCXR_0338_1.png",
+      "dice_both": 0.8597934066155427,
+      "iou_both": 0.7540680887166521,
+      "dice_right": 0.8911000477406837,
+      "dice_left": 0.8237993935496459,
+      "gt_outside_crop_fraction": 0.01035983487032642,
+      "gt_left_mask_centroid_x_frac": 0.24888845863830794
+    },
+    {
+      "file": "MCUCXR_0348_1.png",
+      "dice_both": 0.8306127440305283,
+      "iou_both": 0.7102974141290047,
+      "dice_right": 0.9083400563575348,
+      "dice_left": 0.7188228666729404,
+      "gt_outside_crop_fraction": 0.0,
+      "gt_left_mask_centroid_x_frac": 0.29154985605447037
+    },
+    {
+      "file": "MCUCXR_0350_1.png",
+      "dice_both": 0.8780911474034966,
+      "iou_both": 0.7826760127360397,
+      "dice_right": 0.8980813425758847,
+      "dice_left": 0.8576579770411198,
+      "gt_outside_crop_fraction": 0.0,
+      "gt_left_mask_centroid_x_frac": 0.32153104128878673
+    },
+    {
+      "file": "MCUCXR_0352_1.png",
+      "dice_both": 0.8575296866332324,
+      "iou_both": 0.7505925332152935,
+      "dice_right": 0.8867179499625564,
+      "dice_left": 0.8246558473648182,
+      "gt_outside_crop_fraction": 0.023782015086362913,
+      "gt_left_mask_centroid_x_frac": 0.2832258905320048
+    },
+    {
+      "file": "MCUCXR_0354_1.png",
+      "dice_both": 0.8933534573468463,
+      "iou_both": 0.8072617795425961,
+      "dice_right": 0.9440021175776764,
+      "dice_left": 0.8357302393486394,
+      "gt_outside_crop_fraction": 0.0,
+      "gt_left_mask_centroid_x_frac": 0.3447453950022253
+    },
+    {
+      "file": "MCUCXR_0362_1.png",
+      "dice_both": 0.8548266248275207,
+      "iou_both": 0.7464604428991127,
+      "dice_right": 0.8835492104915709,
+      "dice_left": 0.8293053006043811,
+      "gt_outside_crop_fraction": 0.021171159540506815,
+      "gt_left_mask_centroid_x_frac": 0.23896031555193656
+    },
+    {
+      "file": "MCUCXR_0367_1.png",
+      "dice_both": 0.8371096188370774,
+      "iou_both": 0.7198525608234411,
+      "dice_right": 0.8424431237626197,
+      "dice_left": 0.8320182524790067,
+      "gt_outside_crop_fraction": 0.021898997745638662,
+      "gt_left_mask_centroid_x_frac": 0.2531294570895963
+    },
+    {
+      "file": "MCUCXR_0369_1.png",
+      "dice_both": 0.8092802539904502,
+      "iou_both": 0.6796563647345105,
+      "dice_right": 0.8116302220357052,
+      "dice_left": 0.8069338248661586,
+      "gt_outside_crop_fraction": 0.04729958615861473,
+      "gt_left_mask_centroid_x_frac": 0.2427358183971417
+    },
+    {
+      "file": "MCUCXR_0372_1.png",
+      "dice_both": 0.8756542276966546,
+      "iou_both": 0.7788122206416812,
+      "dice_right": 0.8980447855860132,
+      "dice_left": 0.8543108583818382,
+      "gt_outside_crop_fraction": 0.006413479072306913,
+      "gt_left_mask_centroid_x_frac": 0.2853507162391029
+    },
+    {
+      "file": "MCUCXR_0375_1.png",
+      "dice_both": 0.8779617446166812,
+      "iou_both": 0.7824704197066307,
+      "dice_right": 0.8747406970263738,
+      "dice_left": 0.8811173997901625,
+      "gt_outside_crop_fraction": 0.010791200808956885,
+      "gt_left_mask_centroid_x_frac": 0.30582403567334276
+    },
+    {
+      "file": "MCUCXR_0383_1.png",
+      "dice_both": 0.8730635882124355,
+      "iou_both": 0.7747230270318163,
+      "dice_right": 0.8977407380772983,
+      "dice_left": 0.8461093027140602,
+      "gt_outside_crop_fraction": 0.0016925037785797481,
+      "gt_left_mask_centroid_x_frac": 0.2728853295135195
+    },
+    {
+      "file": "MCUCXR_0387_1.png",
+      "dice_both": 0.8713371320035269,
+      "iou_both": 0.7720083265876075,
+      "dice_right": 0.8994247675058603,
+      "dice_left": 0.8406697841457483,
+      "gt_outside_crop_fraction": 0.0,
+      "gt_left_mask_centroid_x_frac": 0.26452993403374386
+    },
+    {
+      "file": "MCUCXR_0390_1.png",
+      "dice_both": 0.897048347675745,
+      "iou_both": 0.8133161102623048,
+      "dice_right": 0.9202093225457826,
+      "dice_left": 0.8720205003697106,
+      "gt_outside_crop_fraction": 0.0,
+      "gt_left_mask_centroid_x_frac": 0.2771587308133327
+    },
+    {
+      "file": "MCUCXR_0393_1.png",
+      "dice_both": 0.8762396101320661,
+      "iou_both": 0.7797388286973196,
+      "dice_right": 0.9087612078092793,
+      "dice_left": 0.8353716442589049,
+      "gt_outside_crop_fraction": 0.008506188882668774,
+      "gt_left_mask_centroid_x_frac": 0.28389822260520403
+    },
+    {
+      "file": "MCUCXR_0399_1.png",
+      "dice_both": 0.874150858928143,
+      "iou_both": 0.7764369372755515,
+      "dice_right": 0.9236284848295202,
+      "dice_left": 0.8208179455614827,
+      "gt_outside_crop_fraction": 0.004404721356177672,
+      "gt_left_mask_centroid_x_frac": 0.27542667850602776
+    }
+  ]
+}
