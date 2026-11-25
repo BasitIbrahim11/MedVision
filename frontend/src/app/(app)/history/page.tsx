@@ -4,12 +4,16 @@ import { RotateCcwClock, Trash } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
+import { SrCell, SrHead } from "@/components/medvision/data-table";
 import { NativeSelect } from "@/components/medvision/native-select";
+import { ReportsTable } from "@/components/medvision/reports-table";
+import { TreatmentTable } from "@/components/medvision/treatment-table";
 import { fmtDate, JobStatus, ModalityBadge, PageHeader, Pill } from "@/components/medvision/primitives";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useCan } from "@/components/medvision/providers";
 import { api } from "@/lib/api";
 import { useApi } from "@/lib/hooks";
 import type { AnalysisSummary, Comparison, Conversation, Report, TreatmentBrief } from "@/lib/types";
@@ -28,6 +32,7 @@ function useDelete(reload: () => void) {
 }
 
 function Analyses() {
+  const canDelete = useCan()("studies.delete");
   const [status, setStatus] = useState("");
   const { data, reload } = useApi<AnalysisSummary[]>(`/analyses?limit=500${status ? `&status=${status}` : ""}`);
   const del = useDelete(reload);
@@ -44,6 +49,7 @@ function Analyses() {
         <Table>
           <TableHeader>
             <TableRow>
+              <SrHead />
               <TableHead>Study</TableHead>
               <TableHead>Modality</TableHead>
               <TableHead>Result</TableHead>
@@ -54,8 +60,9 @@ function Analyses() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {data?.map((a) => (
+            {data?.map((a, i) => (
               <TableRow key={a.id}>
+                <SrCell n={i + 1} />
                 <TableCell>
                   <Link href={`/analysis/${a.id}`} className="font-medium hover:text-primary">
                     {a.study_title}
@@ -79,9 +86,11 @@ function Analyses() {
                   <JobStatus status={a.status} />
                 </TableCell>
                 <TableCell>
-                  <Button size="icon-sm" variant="ghost" aria-label="Delete" onClick={() => void del(`/analyses/${a.id}`, "analysis")}>
-                    <Trash />
-                  </Button>
+                  {canDelete && (
+                    <Button size="icon-sm" variant="ghost" aria-label="Delete" onClick={() => void del(`/analyses/${a.id}`, "analysis")}>
+                      <Trash />
+                    </Button>
+                  )}
                 </TableCell>
               </TableRow>
             ))}
@@ -97,86 +106,116 @@ function SimpleList<T extends { id: string; created_at: string; status?: string 
   href,
   label,
   what,
+  canDelete,
 }: {
   path: string;
   href: (t: T) => string;
   label: (t: T) => React.ReactNode;
   what: string;
+  canDelete: boolean;
 }) {
   const { data, reload } = useApi<T[]>(path);
   const del = useDelete(reload);
   if (!data?.length) return <p className="text-sm text-muted-foreground">Nothing here yet.</p>;
   return (
-    <div className="divide-y rounded-lg border">
-      {data.map((t) => (
-        <div key={t.id} className="flex items-center gap-3 px-3 py-2 text-sm">
-          <Link href={href(t)} className="min-w-0 flex-1 truncate hover:text-primary">
-            {label(t)}
-          </Link>
-          <span className="hidden text-xs text-muted-foreground sm:block">{fmtDate(t.created_at)}</span>
-          {t.status && <JobStatus status={t.status} />}
-          <Button size="icon-sm" variant="ghost" aria-label="Delete" onClick={() => void del(`${path.split("?")[0]}/${t.id}`, what)}>
-            <Trash />
-          </Button>
-        </div>
-      ))}
+    <div className="overflow-x-auto rounded-lg border">
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <SrHead />
+            <TableHead>Item</TableHead>
+            <TableHead>Created</TableHead>
+            <TableHead>Status</TableHead>
+            <TableHead />
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {data.map((t, i) => (
+            <TableRow key={t.id}>
+              <SrCell n={i + 1} />
+              <TableCell className="max-w-96 truncate">
+                <Link href={href(t)} className="hover:text-primary">
+                  {label(t)}
+                </Link>
+              </TableCell>
+              <TableCell className="text-xs whitespace-nowrap">{fmtDate(t.created_at)}</TableCell>
+              <TableCell>{t.status ? <JobStatus status={t.status} /> : "—"}</TableCell>
+              <TableCell className="text-right">
+                {canDelete && (
+                  <Button size="icon-sm" variant="ghost" aria-label="Delete" onClick={() => void del(`${path.split("?")[0]}/${t.id}`, what)}>
+                    <Trash />
+                  </Button>
+                )}
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
     </div>
   );
 }
 
+function ReportsTab() {
+  const { data, reload } = useApi<Report[]>("/reports");
+  if (!data) return null;
+  return data.length ? <ReportsTable reports={data} onChanged={reload} /> : <p className="text-sm text-muted-foreground">Nothing here yet.</p>;
+}
+
+function TreatmentTab() {
+  const { data, reload } = useApi<TreatmentBrief[]>("/treatment");
+  if (!data) return null;
+  return data.length ? <TreatmentTable briefs={data} onChanged={reload} /> : <p className="text-sm text-muted-foreground">Nothing here yet.</p>;
+}
+
 export default function HistoryPage() {
+  const can = useCan();
+  const tabs = [
+    { id: "analyses", label: "Analyses", show: can("analysis.view") },
+    { id: "reports", label: "Reports", show: can("reports.view") },
+    { id: "comparisons", label: "Comparisons", show: can("comparisons.view") },
+    { id: "briefs", label: "Treatment", show: can("treatment.view") },
+    { id: "conversations", label: "Conversations", show: can("assistant.use") },
+  ].filter((t) => t.show);
   return (
     <>
       <PageHeader
         icon={RotateCcwClock}
         title="Analysis History"
-        description="Every analysis, report, comparison, treatment brief and conversation you created. Deletions are audit-logged."
+        description="Every analysis, report, comparison, treatment summary and conversation you created. Deletions are audit-logged."
       />
       <Card>
         <CardContent>
-          <Tabs defaultValue="analyses">
+          <Tabs defaultValue={tabs[0]?.id}>
             <TabsList>
-              <TabsTrigger value="analyses">Analyses</TabsTrigger>
-              <TabsTrigger value="reports">Reports</TabsTrigger>
-              <TabsTrigger value="comparisons">Comparisons</TabsTrigger>
-              <TabsTrigger value="briefs">Management</TabsTrigger>
-              <TabsTrigger value="conversations">Conversations</TabsTrigger>
+              {tabs.map((t) => (
+                <TabsTrigger key={t.id} value={t.id}>
+                  {t.label}
+                </TabsTrigger>
+              ))}
             </TabsList>
             <TabsContent value="analyses" className="pt-3">
               <Analyses />
             </TabsContent>
             <TabsContent value="reports" className="pt-3">
-              <SimpleList<Report>
-                path="/reports"
-                what="report"
-                href={(r) => `/reports/${r.id}`}
-                label={(r) => (
-                  <>
-                    {r.content.title ?? "Report"} <span className="text-xs text-muted-foreground capitalize">· {r.detail}</span>
-                  </>
-                )}
-              />
+              <ReportsTab />
             </TabsContent>
             <TabsContent value="comparisons" className="pt-3">
               <SimpleList<Comparison>
                 path="/comparisons"
                 what="comparison"
+                canDelete={can("comparisons.delete")}
                 href={(c) => `/comparative-analysis/${c.id}`}
                 label={(c) => (c.result.analyses ?? []).map((a) => a.title).join(" → ") || `${c.analysis_ids.length} studies`}
               />
             </TabsContent>
             <TabsContent value="briefs" className="pt-3">
-              <SimpleList<TreatmentBrief>
-                path="/treatment"
-                what="brief"
-                href={(b) => `/treatment/${b.id}`}
-                label={(b) => b.condition}
-              />
+              <TreatmentTab />
             </TabsContent>
             <TabsContent value="conversations" className="pt-3">
               <SimpleList<Conversation>
                 path="/conversations"
                 what="conversation"
+                canDelete
                 href={(c) => (c.kind === "image_qa" ? `/ask?analysis=${c.analysis_id}` : "/knowledge")}
                 label={(c) => (
                   <>

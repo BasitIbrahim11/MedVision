@@ -1,4 +1,6 @@
-"""PDF (reportlab) and DOCX (python-docx) rendering of stored reports."""
+"""PDF (reportlab) and DOCX (python-docx) rendering of stored documents: imaging reports, treatment & clinical
+management summaries and comparative analyses share one document structure (title, disclaimer, sections,
+evidence)."""
 
 from __future__ import annotations
 
@@ -9,6 +11,8 @@ from xml.sax.saxutils import escape
 from docx import Document as Docx
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.shared import Pt, RGBColor
+from fastapi import HTTPException
+from fastapi.responses import Response
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
@@ -209,3 +213,107 @@ def to_docx(content: dict) -> bytes:
     buf = io.BytesIO()
     d.save(buf)
     return buf.getvalue()
+
+
+# --------------------------------------------------------------------------- shared entry points
+
+DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+
+
+def render(content: dict, fmt: str) -> tuple[bytes, str]:
+    if fmt == "pdf":
+        return to_pdf(content), "application/pdf"
+    if fmt == "docx":
+        return to_docx(content), DOCX_MIME
+    raise HTTPException(400, "format must be pdf or docx")
+
+
+def attachment(data: bytes, mime: str, filename: str) -> Response:
+    return Response(
+        data, media_type=mime, headers={"Content-Disposition": f'attachment; filename="{filename}"'}
+    )
+
+
+TREATMENT_DISCLAIMER = (
+    "Educational, guideline-based clinical management information for the findings of one image. It does not "
+    "prescribe: medicines, doses and treatment decisions for an individual patient need a qualified clinician."
+)
+COMPARISON_DISCLAIMER = (
+    "Automated comparison of two images for clinician review. Changes are stated only where the images support "
+    "them; it is not a diagnosis and does not replace a radiologist's comparison."
+)
+
+
+def treatment_document(brief, study_title: str) -> dict:
+    c = brief.content or {}
+    sections = list(c.get("sections", []))
+    if c.get("no_abnormality"):
+        sections = [{"title": "Summary", "body": f"{c.get('message', '')}\n\n{c.get('note', '')}"}]
+    findings = "; ".join(f.get("name", "") for f in c.get("findings", []) if f.get("name"))
+    head = [
+        {
+            "title": "Study and findings",
+            "body": f"- Study: {study_title}\n- Findings addressed: {findings or brief.condition}",
+        }
+    ]
+    if brief.reviewed_by:
+        head[0]["body"] += f"\n- Reviewed by {brief.reviewed_by}" + (
+            f": {brief.review_note}" if brief.review_note else ""
+        )
+    return {
+        "title": f"Treatment & clinical management: {brief.condition}",
+        "detail": brief.detail,
+        "generated_at": brief.created_at.isoformat(),
+        "disclaimer": c.get("safety_notice") or TREATMENT_DISCLAIMER,
+        "sections": head + [dict(s, source="generated") for s in sections],
+        "evidence": c.get("evidence", []),
+        "verification": c.get("verification"),
+        "sufficiency": c.get("sufficiency"),
+    }
+
+
+def comparison_document(cmp) -> dict:
+    r = cmp.result or {}
+    names = [f"{chr(65 + i)}: {a['title']} ({a['modality']})" for i, a in enumerate(r.get("analyses", []))]
+    narrative = r.get("narrative") or {}
+    sections = [s for s in r.get("report", []) if s.get("title") != "Comparability"]
+    measured = [
+        {
+            "item": ch["item"],
+            "a": "" if ch.get("prior") is None else ch["prior"],
+            "b": "" if ch.get("current") is None else ch["current"],
+            "unit": ch.get("unit", ""),
+            "change": ch.get("trend") if ch.get("trend") not in (None, "", "stable") else ch.get("change"),
+        }
+        for p in r.get("pairs", [])
+        for ch in p.get("changes", [])
+        if ch.get("kind") == "quantitative"
+    ]
+    if measured:
+        sections.append(
+            {
+                "title": "Measurements",
+                "columns": [
+                    ["item", "Measurement"],
+                    ["a", "Image A"],
+                    ["b", "Image B"],
+                    ["unit", "Unit"],
+                    ["change", "Change"],
+                ],
+                "table": measured,
+            }
+        )
+    if narrative.get("answer"):
+        sections.append({"title": "Comparative analysis", "body": narrative["answer"], "source": "generated"})
+    elif r.get("reason"):
+        sections.append({"title": "Comparative analysis", "body": r["reason"]})
+    return {
+        "title": "Comparative analysis: " + " vs ".join(names),
+        "detail": cmp.detail,
+        "generated_at": cmp.created_at.isoformat(),
+        "disclaimer": COMPARISON_DISCLAIMER,
+        "sections": sections,
+        "evidence": narrative.get("evidence", []),
+        "verification": narrative.get("verification"),
+        "sufficiency": narrative.get("evidence_sufficiency"),
+    }

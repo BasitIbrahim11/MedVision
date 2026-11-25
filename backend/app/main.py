@@ -16,6 +16,7 @@ from app.api.routes import (
     analyses,
     assistant,
     auth,
+    batches,
     compare,
     evidence,
     knowledge,
@@ -94,5 +95,6 @@ for r in (
     treatment,
     evidence,
     system,
+    batches,
 ):
     app.include_router(r.router)

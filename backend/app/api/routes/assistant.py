@@ -13,12 +13,15 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_analysis, get_study
 from app.core.audit import audit
 from app.core.db import get_db
-from app.core.security import current_user, ensure_access
+from app.core.security import ensure_access, require_any_perm, require_perm
 from app.db_models import Conversation, Message, User
 from app.schemas.api import AskIn, ConversationOut, MessageOut
 from app.services import jobs
 
 router = APIRouter(prefix="/api", tags=["assistant"])
+can_view = require_any_perm("assistant.use", "knowledge.view")  # own conversations
+can_ask = require_perm("assistant.use")
+can_ask_knowledge = require_perm("knowledge.view")
 
 
 def title_from(question: str) -> str:
@@ -31,7 +34,7 @@ def _conversation(db: Session, user: User, body: AskIn, kind: str) -> Conversati
         conv = db.get(Conversation, body.conversation_id)
         if conv is None or conv.kind not in KINDS[kind]:
             raise HTTPException(404, "Conversation not found")
-        ensure_access(user, conv.owner_id)
+        ensure_access(user, conv.owner_id, write=True)  # only the owner continues a conversation
         return conv
     study_id = None
     if kind == "assistant":
@@ -81,7 +84,7 @@ def _ask(kind: str, body: AskIn, request: Request, user: User, db: Session) -> C
 
 @router.post("/ask", response_model=ConversationOut, status_code=202)
 def ask_assistant(
-    body: AskIn, request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)
+    body: AskIn, request: Request, user: User = Depends(can_ask), db: Session = Depends(get_db)
 ):
     """The medical assistant: answers about a study (analysed on demand), writes reports, compares studies,
     retrieves management guidance, or answers general medical questions when no study is selected."""
@@ -90,7 +93,7 @@ def ask_assistant(
 
 @router.post("/knowledge/ask", response_model=ConversationOut, status_code=202)
 def ask_knowledge(
-    body: AskIn, request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)
+    body: AskIn, request: Request, user: User = Depends(can_ask_knowledge), db: Session = Depends(get_db)
 ):
     return _ask(
         "knowledge", body.model_copy(update={"study_id": None, "analysis_id": None}), request, user, db
@@ -102,9 +105,10 @@ def list_conversations(
     kind: str | None = None,
     analysis_id: str | None = None,
     study_id: str | None = None,
-    user: User = Depends(current_user),
+    user: User = Depends(can_view),
     db: Session = Depends(get_db),
 ):
+    # conversations are personal: listed for their owner only, whatever the role
     q = select(Conversation).where(Conversation.owner_id == user.id).order_by(Conversation.created_at.desc())
     if kind:
         q = q.where(Conversation.kind.in_(KINDS.get(kind, (kind,))))
@@ -127,9 +131,7 @@ def list_conversations(
 
 
 @router.get("/conversations/{conversation_id}", response_model=ConversationOut)
-def read_conversation(
-    conversation_id: str, user: User = Depends(current_user), db: Session = Depends(get_db)
-):
+def read_conversation(conversation_id: str, user: User = Depends(can_view), db: Session = Depends(get_db)):
     conv = db.get(Conversation, conversation_id)
     if conv is None:
         raise HTTPException(404, "Not found")
@@ -138,7 +140,7 @@ def read_conversation(
 
 
 @router.get("/messages/{message_id}", response_model=MessageOut)
-def read_message(message_id: str, user: User = Depends(current_user), db: Session = Depends(get_db)):
+def read_message(message_id: str, user: User = Depends(can_view), db: Session = Depends(get_db)):
     msg = db.get(Message, message_id)
     if msg is None:
         raise HTTPException(404, "Not found")
@@ -148,11 +150,19 @@ def read_message(message_id: str, user: User = Depends(current_user), db: Sessio
 
 @router.delete("/conversations/{conversation_id}", status_code=204)
 def delete_conversation(
-    conversation_id: str, user: User = Depends(current_user), db: Session = Depends(get_db)
+    conversation_id: str, request: Request, user: User = Depends(can_view), db: Session = Depends(get_db)
 ):
     conv = db.get(Conversation, conversation_id)
     if conv is None:
         raise HTTPException(404, "Not found")
-    ensure_access(user, conv.owner_id)
+    ensure_access(user, conv.owner_id, write=True)
     db.delete(conv)
     db.commit()
+    audit(
+        db,
+        "conversation.delete",
+        user_id=user.id,
+        resource_type="conversation",
+        resource_id=conversation_id,
+        request=request,
+    )

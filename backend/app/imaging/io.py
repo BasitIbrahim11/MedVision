@@ -109,6 +109,62 @@ def _safe_meta(ds: pydicom.Dataset) -> dict:
     return meta
 
 
+def _seconds(t) -> float | None:
+    """DICOM TM ('HHMMSS.frac', possibly truncated) -> seconds since midnight."""
+    t = str(t or "").strip().split("+")[0].split("-")[0]
+    if len(t) < 4 or not t.split(".")[0].isdigit():
+        return None
+    hh, mm = int(t[:2]), int(t[2:4])
+    ss = float(t[4:]) if len(t) > 4 else 0.0
+    return hh * 3600 + mm * 60 + ss
+
+
+def _suv_meta(datasets: list[pydicom.Dataset]) -> dict:
+    """SUVbw scale for a PET series, computed only from complete calibration headers (QIBA-style rules).
+
+    SUVbw = activity concentration [Bq/mL] x body weight [g] / injected dose decay-corrected to the series reference
+    time [Bq]. Only the resulting factor is stored (never the weight or dose). Any missing or inconsistent item ->
+    no factor, and the reason is recorded so the interface can say why SUV is not shown.
+    """
+    first = datasets[0]
+    corrected = {str(v).upper() for v in (getattr(first, "CorrectedImage", None) or [])}
+    rp = getattr(first, "RadiopharmaceuticalInformationSequence", None)
+    rp = rp[0] if rp else None
+    weight = float(getattr(first, "PatientWeight", 0) or 0)
+    dose = float(getattr(rp, "RadionuclideTotalDose", 0) or 0) if rp else 0.0
+    half = float(getattr(rp, "RadionuclideHalfLife", 0) or 0) if rp else 0.0
+    start = getattr(rp, "RadiopharmaceuticalStartTime", None) if rp else None
+    if start is None and rp is not None and getattr(rp, "RadiopharmaceuticalStartDateTime", None):
+        start = str(rp.RadiopharmaceuticalStartDateTime)[8:]
+    start_s, series_s = _seconds(start), _seconds(getattr(first, "SeriesTime", None))
+    acq = [_seconds(getattr(d, "AcquisitionTime", None)) for d in datasets]
+    problems = []
+    if str(getattr(first, "Units", "")).upper() != "BQML":
+        problems.append(f"pixel units are '{getattr(first, 'Units', 'not stated')}', not Bq/mL")
+    if str(getattr(first, "DecayCorrection", "")).upper() != "START":
+        problems.append("decay correction is not to the series start")
+    if not {"ATTN", "DECY"} <= corrected:
+        problems.append("attenuation and decay correction are not both declared")
+    if not weight > 0:
+        problems.append("patient weight is missing")
+    if not (dose > 0 and half > 0):
+        problems.append("injected dose or radionuclide half-life is missing")
+    if start_s is None or series_s is None:
+        problems.append("injection or series time is missing")
+    elif series_s < start_s:
+        problems.append(
+            "series time precedes injection time (possible date change); not resolved automatically"
+        )
+    elif any(a is not None and a < series_s for a in acq):
+        problems.append(
+            "acquisition times precede the series time (vendor-specific timing); not resolved automatically"
+        )
+    if problems:
+        return {"SUVUnavailableReason": "; ".join(problems)}
+    decayed = dose * 2.0 ** (-(series_s - start_s) / half)
+    return {"SUVbwScale": weight * 1000.0 / decayed}
+
+
 def _is_dicom(name: str, data: bytes) -> bool:
     return data[128:132] == b"DICM" or name.lower().endswith((".dcm", ".dicom"))
 
@@ -134,6 +190,8 @@ def _spacing_from_affine(affine: np.ndarray) -> list[float]:
 def _decode_dicom_group(datasets: list[pydicom.Dataset]) -> DecodedSeries:
     first = datasets[0]
     meta = _safe_meta(first)
+    if str(meta.get("Modality", "")).upper() == "PT":
+        meta.update(_suv_meta(datasets))
     warnings: list[str] = []
     if str(meta.get("BurnedInAnnotation", "")).upper() == "YES":
         warnings.append("DICOM declares burned-in annotations; pixel text is not removed by MedVision.")

@@ -23,6 +23,7 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+psycopg://medvision:medvision@127.0.0.1:5432/medvision"
     redis_url: str = "redis://127.0.0.1:6379/0"
     qdrant_url: str = "http://127.0.0.1:6333"
+    qdrant_collection: str = "medvision_evidence"  # a separate name isolates a test stack on a shared Qdrant
     data_dir: Path = REPO_ROOT / "data"
     model_dir: Path = REPO_ROOT / "data" / "models"
 
@@ -35,8 +36,22 @@ class Settings(BaseSettings):
         "Generated into data/storage.key on first start when empty (development only).",
     )
     allow_registration: bool = True
+    # self-registered accounts stay inactive (no access) until an administrator approves them and picks their role
+    registration_requires_approval: bool = True
     cookie_secure: bool = False
+    # attempt limits (core/ratelimit.py): failed sign-ins per e-mail address and client, per client, in a window
+    login_max_failures: int = 5
+    login_account_max_failures: int = 20  # per e-mail address from any client
+    login_client_max_failures: int = 30
+    login_window_s: int = 15 * 60
+    register_client_max: int = 20  # registrations per client address per hour
+    # Sign In names the failure ("User Not Registered", "Invalid Password", deactivated account). This tells anyone
+    # which e-mail addresses have accounts; the limits below slow automated probing. false = one generic message.
+    specific_sign_in_errors: bool = True
+    login_unknown_client_max: int = 10  # "User Not Registered" answers per client per window
+    login_unknown_global_max: int = 100  # ... and from all clients together (client addresses can be forged)
     allowed_origins: list[str] = ["http://localhost:3000", "http://127.0.0.1:3000"]
+    frontend_url: str = "http://127.0.0.1:3000"  # health-checked in Settings > System & AI Infrastructure
     max_upload_mb: int = 1024
 
     # privacy

@@ -125,12 +125,12 @@ function AssistantMessage({ m, onChoose }: { m: Message; onChoose: (studyId: str
 export function ChatWorkspace({
   kind,
   studyId,
-  suggestions,
+  intro,
   header,
 }: {
   kind: "assistant" | "knowledge";
   studyId?: string;
-  suggestions: string[];
+  intro: string;
   header?: React.ReactNode;
 }) {
   const listPath = `/conversations?kind=${kind}${studyId ? `&study_id=${studyId}` : ""}`;
@@ -255,16 +255,7 @@ export function ChatWorkspace({
         {header}
         <div className="min-h-[320px] space-y-3">
           {!conv && (
-            <div className="rounded-xl border border-dashed p-5">
-              <p className="mb-3 text-sm font-medium">Try asking</p>
-              <div className="flex flex-wrap gap-2">
-                {suggestions.map((s) => (
-                  <Button key={s} size="sm" variant="outline" className="h-auto py-1.5 whitespace-normal" onClick={() => void ask(s)}>
-                    {s}
-                  </Button>
-                ))}
-              </div>
-            </div>
+            <p className="rounded-xl border border-dashed p-5 text-sm text-muted-foreground">{intro}</p>
           )}
           {conv?.messages.map((m) =>
             m.role === "user" ? (

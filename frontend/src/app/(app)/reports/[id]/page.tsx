@@ -1,14 +1,15 @@
 "use client";
 
-import { BadgeCheck, Crosshair, Download, FileText, LoaderCircle } from "lucide-react";
+import { SrCell, SrHead } from "@/components/medvision/data-table";
+import { BadgeCheck, ClipboardCheck, Crosshair, FileText, LoaderCircle } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
-import { useAuth } from "@/components/medvision/providers";
+import { useCan, useReadyNotice } from "@/components/medvision/providers";
 import { api, ApiError } from "@/lib/api";
 import { GroundedText } from "@/components/medvision/grounded-text";
-import { fmtDate, JobStatus, Notice, PageHeader, Pill } from "@/components/medvision/primitives";
+import { ExportButtons, fmtDate, JobStatus, Notice, PageHeader, Pill } from "@/components/medvision/primitives";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -31,14 +32,15 @@ const LEGACY_COLS: [string, string][] = [
 export default function ReportPage() {
   const { id } = useParams<{ id: string }>();
   const { data: report, reload } = usePolling<Report>(`/reports/${id}`);
-  const { user } = useAuth();
+  useReadyNotice(report?.status, "Report");
+  const can = useCan();
   // the image of the analysis this report was written from, so text and image always match
   const { data: analysis } = useApi<Analysis>(report ? `/analyses/${report.analysis_id}` : null);
   const [blocked, setBlocked] = useState<string | null>(null);
   if (!report) return <Skeleton className="h-[600px] rounded-xl" />;
   const c = report.content;
   const final = c.review_status === "final";
-  const canSign = user?.role === "admin"; // clinician sign-off lives with the administrator tools
+  const canSign = can("findings.review"); // the API enforces the same permission
 
   async function finalise() {
     try {
@@ -55,6 +57,7 @@ export default function ReportPage() {
   return (
     <>
       <PageHeader
+        back={{ href: "/reports?fresh=1", label: "Imaging Reports" }}
         icon={FileText}
         title={c.title ?? "Imaging report"}
         description={
@@ -77,21 +80,17 @@ export default function ReportPage() {
             <Button variant="outline" render={<Link href={`/diagnosis?study=${c.study_id ?? ""}`} />}>
               <Crosshair /> Findings on image
             </Button>
+            {(can("findings.review") || can("findings.view")) && (
+              <Button variant="outline" render={<Link href={`/findings-review?study=${c.study_id ?? ""}`} />}>
+                <ClipboardCheck /> Findings Review
+              </Button>
+            )}
             {report.status === "completed" && !final && canSign && (
               <Button onClick={() => void finalise()}>
                 <BadgeCheck /> Sign off report
               </Button>
             )}
-            {report.status === "completed" && (
-              <>
-                <Button variant="outline" render={<a href={`/api/reports/${id}/export?format=pdf`} />}>
-                  <Download /> PDF
-                </Button>
-                <Button variant="outline" render={<a href={`/api/reports/${id}/export?format=docx`} />}>
-                  <Download /> DOCX
-                </Button>
-              </>
-            )}
+            {report.status === "completed" && <ExportButtons base={`/api/reports/${id}`} />}
           </>
         }
       />
@@ -111,8 +110,8 @@ export default function ReportPage() {
               {blocked && (
                 <Notice tone="warn" title="Review the findings before signing">
                   {blocked}.{" "}
-                  <Link className="text-primary" href={`/technical/${report.analysis_id}`}>
-                    Open the findings review
+                  <Link className="text-primary" href={`/findings-review?study=${c.study_id ?? ""}`}>
+                    Open Findings Review
                   </Link>
                   .
                 </Notice>
@@ -136,6 +135,7 @@ export default function ReportPage() {
                         <Table>
                           <TableHeader>
                             <TableRow>
+                              <SrHead />
                               {(s.columns ?? LEGACY_COLS).map(([, h]) => (
                                 <TableHead key={h}>{h}</TableHead>
                               ))}
@@ -144,6 +144,7 @@ export default function ReportPage() {
                           <TableBody>
                             {s.table.map((row, i) => (
                               <TableRow key={i}>
+                                <SrCell n={i + 1} />
                                 {(s.columns ?? LEGACY_COLS).map(([k]) => (
                                   <TableCell key={k} className="text-xs whitespace-normal">
                                     {String(row[k] ?? "")}

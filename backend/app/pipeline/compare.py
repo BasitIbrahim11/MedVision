@@ -221,9 +221,8 @@ def compare_cxr(cmp: Comparison, pa: Analysis, ps: Study, ca: Analysis, cs: Stud
                     "basis": "Measured from the outlined heart and lung fields",
                 }
             )
-    p_img, _ = _image(ps)
-    c_img, _ = _image(cs)
-    r = reg.register_2d(c_img, p_img)
+    reg2d = _register_pair_2d(cmp, pa, ps, ca, cs)
+    r, c_img = reg2d.pop("_raw"), reg2d.pop("_current")
     warns = []
     anat = _anatomy(ca)
     if r["metrics"]["success"] and anat is not None:
@@ -233,21 +232,155 @@ def compare_cxr(cmp: Comparison, pa: Analysis, ps: Study, ca: Analysis, cs: Stud
             "The two radiographs could not be aligned reliably (different positioning, projection or patient), so "
             "zonal density was not compared; the comparison is qualitative."
         )
+    return {"changes": changes, **reg2d, "warnings": warns}
+
+
+def _register_pair_2d(cmp: Comparison, pa: Analysis, ps: Study, ca: Analysis, cs: Study) -> dict:
+    """Affine registration of the prior 2D image onto the current one; stores the difference map and the aligned
+    prior for the viewer. Grayscale and colour images are both reduced to one grayscale plane first."""
+    p_img, _ = _image(ps)
+    c_img, _ = _image(cs)
+    r = reg.register_2d(c_img, p_img)
     owner = cmp.owner_id
     diff_key = _key(owner, cmp.id, f"diff-{pa.id[:8]}-{ca.id[:8]}")
     storage.save_arrays(diff_key, heat=(r["difference"] * 255).astype(np.uint8))
     aligned_key = _key(owner, cmp.id, f"aligned-{pa.id[:8]}-{ca.id[:8]}")
-    lo, hi = np.percentile(c_img, [0.5, 99.5])
+    lo, hi = np.percentile(reg.as_gray_2d(c_img), [0.5, 99.5])
     storage.save_arrays(aligned_key, image=(r["aligned"] * (hi - lo) + lo).astype(np.float32))
     return {
-        "changes": changes,
         "registration": r["metrics"],
         "difference_key": diff_key,
         "aligned_prior_key": aligned_key,
         "current_series_id": cs.series[0].id,
         "prior_series_id": ps.series[0].id,
-        "warnings": warns,
+        "_raw": r,
+        "_current": c_img,
     }
+
+
+def _region_rows(
+    pa: Analysis, ca: Analysis, model_id: str, metric: str, scales: tuple[float, float], unit: str
+) -> list[dict]:
+    """Outlined regions of one model matched by region type; extent compared with the same ratio rule as lesions.
+    ``scales`` converts the stored metric of the prior / current study into ``unit``."""
+
+    def group(a: Analysis) -> dict[str, list[dict]]:
+        out: dict[str, list[dict]] = {}
+        for x in a.result.get("abnormalities", []):
+            if x["model_id"] == model_id and metric in x.get("metrics", {}):
+                out.setdefault(x["label"], []).append(x)
+        return out
+
+    pg, cg = group(pa), group(ca)
+    rows = []
+    for key in sorted(set(pg) | set(cg)):
+        p, c = pg.get(key, []), cg.get(key, [])
+        pv = sum(x["metrics"][metric] for x in p) * scales[0]
+        cv = sum(x["metrics"][metric] for x in c) * scales[1]
+        if p and c:
+            ratio = cv / max(pv, 1e-6)
+            trend = (
+                "increased"
+                if ratio >= LESION_RATIO
+                else "decreased"
+                if ratio <= 1 / LESION_RATIO
+                else "stable"
+            )
+            change = "persistent"
+        else:
+            change, trend = ("new", "newly visible") if c else ("resolved", "no longer visible")
+        rows.append(
+            {
+                "item": f"{key} - extent",
+                "prior": round(pv, 2) if p else None,
+                "current": round(cv, 2) if c else None,
+                "delta": round(cv - pv, 2) if p and c else None,
+                "unit": unit,
+                "change": change,
+                "trend": trend,
+                "kind": "quantitative" if p and c else "qualitative",
+                "prior_abnormality_ids": [x["id"] for x in p],
+                "current_abnormality_ids": [x["id"] for x in c],
+                "prior_appearance": "; ".join(
+                    x.get("characteristics", "") for x in p if x.get("characteristics")
+                ),
+                "current_appearance": "; ".join(
+                    x.get("characteristics", "") for x in c if x.get("characteristics")
+                ),
+                "basis": f"Outlined regions matched by type; increase/decrease needs >= {LESION_RATIO:.2f}x change in "
+                "extent (single slices: the extent depends on the slice level and plane)",
+            }
+        )
+    return rows
+
+
+def _matched_measurements(pa: Analysis, ca: Analysis) -> list[dict]:
+    rows = []
+    cur = {m["name"]: m for m in ca.result.get("measurements", [])}
+    for m in pa.result.get("measurements", []):
+        c = cur.get(m["name"])
+        if c is None or c["unit"] != m["unit"]:
+            continue
+        pv, cv = float(m["value"]), float(c["value"])
+        rows.append(
+            {
+                "item": m["name"],
+                "prior": pv,
+                "current": cv,
+                "delta": round(cv - pv, 3),
+                "unit": m["unit"],
+                "change": "measured",
+                "trend": "stable"
+                if abs(cv - pv) < 0.02 * max(abs(pv), 1e-6)
+                else ("increased" if cv > pv else "decreased"),
+                "kind": "quantitative",
+                "basis": m.get("method", "Measured on both images"),
+            }
+        )
+    return rows
+
+
+def compare_mr_2d(cmp: Comparison, pa: Analysis, ps: Study, ca: Analysis, cs: Study) -> dict:
+    """Two single MRI images (slices): finding status, tumour-region extent as a share of the head cross-section
+    (or cm2 when pixel spacing is known) and an affine alignment for the difference map."""
+    spacing = all(s.series[0].meta.get("PixelSpacing") for s in (ps, cs))
+    changes = _finding_status_rows(pa, ca)
+    if spacing:
+        px_cm2 = tuple(s.series[0].spacing[0] * s.series[0].spacing[1] / 100 for s in (ps, cs))
+        changes += _region_rows(pa, ca, "medvision-brain-mri-2d", "area_px", px_cm2, "cm²")
+    else:
+        changes += _region_rows(
+            pa, ca, "medvision-brain-mri-2d", "head_fraction", (100.0, 100.0), "% of head cross-section"
+        )
+    changes += _matched_measurements(pa, ca)
+    reg2d = _register_pair_2d(cmp, pa, ps, ca, cs)
+    reg2d.pop("_raw"), reg2d.pop("_current")
+    warns = [
+        "Single MRI images are compared slice to slice: a different slice level, plane or sequence changes the "
+        "depicted anatomy and the visible extent of any region."
+    ]
+    if not reg2d["registration"]["success"]:
+        warns.append(
+            "The two images could not be aligned reliably (different slice, plane or patient); the "
+            "difference map is not meaningful."
+        )
+    return {"changes": changes, **reg2d, "warnings": warns}
+
+
+def compare_2d(cmp: Comparison, pa: Analysis, ps: Study, ca: Analysis, cs: Study) -> dict:
+    """Any other pair of single 2D images (radiographs of other regions, single CT slices, mammograms, ...):
+    finding status, measurements present on both, and an affine alignment for the difference map."""
+    changes = _finding_status_rows(pa, ca) + _matched_measurements(pa, ca)
+    reg2d = _register_pair_2d(cmp, pa, ps, ca, cs)
+    reg2d.pop("_raw"), reg2d.pop("_current")
+    warns = (
+        []
+        if reg2d["registration"]["success"]
+        else [
+            "The two images could not be aligned reliably; differences in positioning limit the comparison."
+        ]
+    )
+    return {"changes": changes, **reg2d, "warnings": warns}
 
 
 def compare_ct(cmp: Comparison, pa: Analysis, ps: Study, ca: Analysis, cs: Study) -> dict:
@@ -439,7 +572,71 @@ def compare_generic(pa: Analysis, ca: Analysis) -> dict:
     return {"changes": changes, "registration": None, "warnings": []}
 
 
-HANDLERS = {"CXR": compare_cxr, "CT": compare_ct, "MR": compare_mr}
+PET_ITEMS = (
+    "SUVmax (body weight)",
+    "Peak-to-background uptake ratio",
+    "Highest-uptake focus volume (50% of peak)",
+)
+PET_CHANGE = 0.30  # relative change labelled increased/decreased (the PERCIST response threshold, used for direction only)
+
+
+def compare_pet(cmp, pa: Analysis, ps: Study, ca: Analysis, cs: Study) -> dict:
+    """Whole-scan uptake measurements of two PET studies. The scans are not registered and no lesion is tracked: the
+    hottest focus can be a different (often physiological) structure in each scan, so trends are not interpreted."""
+    rows, warnings = (
+        [],
+        [
+            "PET scans are compared by whole-scan uptake measurements only; no image registration or lesion matching is "
+            "performed. The highest-uptake focus may be a different structure in each scan (often brain or bladder)."
+        ],
+    )
+    for name in PET_ITEMS:
+        p, c = _measure(pa, name), _measure(ca, name)
+        if p is None or c is None:
+            if name.startswith("SUV") and (p is None) != (c is None):
+                warnings.append(
+                    "SUVmax is available for only one scan (calibration missing in the other); not compared."
+                )
+            continue
+        unit = next(m["unit"] for m in ca.result["measurements"] if m["name"] == name)
+        rel = (c - p) / max(abs(p), 1e-6)
+        rows.append(
+            {
+                "item": name,
+                "prior": p,
+                "current": c,
+                "delta": round(c - p, 2),
+                "unit": unit,
+                "change": "measured",
+                "trend": "increased"
+                if rel >= PET_CHANGE
+                else "decreased"
+                if rel <= -PET_CHANGE
+                else "stable",
+                "kind": "quantitative",
+                "basis": f"Whole-scan measurement from each study; changes under {PET_CHANGE:.0%} are labelled stable. "
+                "Not lesion-specific.",
+            }
+        )
+    return {"changes": rows, "registration": None, "warnings": warnings}
+
+
+HANDLERS_3D = {"CT": compare_ct, "MR": compare_mr, "PT": compare_pet}
+HANDLERS_2D = {"CXR": compare_cxr, "MR": compare_mr_2d, "PT": compare_pet}
+
+
+def _dims(study: Study) -> int:
+    return study.series[0].ndim if study.series else 0
+
+
+def handler_for(modality: str, ndim: int):
+    """Route by modality AND dimensionality: single 2D images (e.g. MRI slices uploaded as JPEG) must never reach
+    the 3D rigid registration of volume studies."""
+    if ndim == 3:
+        return HANDLERS_3D.get(modality)
+    if ndim == 2:
+        return HANDLERS_2D.get(modality, compare_2d)
+    return None
 
 
 def _evidence_from_pairs(pairs: list[dict]) -> list[EvidenceItem]:
@@ -630,7 +827,60 @@ def _per_study_findings(analyses: list[Analysis], studies: list[Study]) -> list[
     ]
 
 
-def _narrative(db, result: dict, analyses: list[Analysis], studies: list[Study]) -> dict | None:
+SHORT_HEADINGS = ["Key differences", "Comparative impression"]
+NARRATIVE_TOKENS = {"short": 450, "balanced": 1100, "detailed": 2000}
+_GUARD = (
+    " Ground every statement about the images in the IMG items. Do not claim progression or treatment response "
+    "beyond what the IMG items support, give no treatment advice, and never mention software, models, scores or "
+    "probabilities."
+)
+
+
+def narrative_task(detail: str, *, measured: bool) -> str:
+    """The written comparison at the chosen depth: Short = key differences and a one-paragraph impression;
+    Balanced = the five structured headings with brief explanations; Detailed = the same headings covering anatomy,
+    structure and every measurement systematically, with a detailed impression."""
+    if detail == "short":
+        return (
+            "Write a concise comparison of Image A and Image B (about 80-140 words) using exactly these markdown "
+            "headings: '## Key differences' (3-5 bullet points: the most important anatomical or abnormality "
+            "differences, with measured values and units where measured) and '## Comparative impression' (2-3 "
+            "sentences)." + _GUARD
+        )
+    quantitative = (
+        "give the measured values of both images with units and the difference, and say which changes are measured "
+        "and which are qualitative"
+        if measured
+        else "state that the images cannot be measured against each other and why (from the comparability item)"
+    )
+    headings = "; ".join(f"'## {h}'" for h in NARRATIVE_HEADINGS)
+    if detail == "detailed":
+        return (
+            "Write a comprehensive clinical comparison of Image A and Image B (about 450-700 words) in professional "
+            f"language, using exactly these markdown headings: {headings}. Under the anatomical headings compare "
+            "systematically the depicted anatomy region by region, the projection or plane, positioning, and image "
+            "quality, noting structural similarities and differences. Under 'Abnormality comparison' describe each "
+            "abnormality on each image (location, extent, appearance) and whether it is new, resolved, larger, smaller "
+            f"or unchanged. Under 'Quantitative measurements' {quantitative}; list every measurement as a bullet. "
+            "Under 'Comparative clinical impression' give a detailed impression: what the comparison means clinically "
+            "(using LIT/GDL items for general knowledge), how acquisition differences limit the conclusion (for example "
+            "if the images may not come from the same patient or slice level), and what a clinician should verify."
+            + _GUARD
+        )
+    return (
+        "Write a structured clinical comparison of Image A and Image B (about 220-350 words) in professional but plain "
+        f"language, using exactly these markdown headings: {headings}. Keep each section brief. Under the anatomical "
+        "headings compare the depicted anatomy, projection/plane and image quality. Under 'Abnormality comparison' "
+        "state which abnormalities are present on each image and whether they are new, resolved, larger, smaller or "
+        f"unchanged. Under 'Quantitative measurements' {quantitative}. Under 'Comparative clinical impression' "
+        "summarise what the comparison means clinically, using LIT/GDL items for general knowledge, and how "
+        "comparability limits the conclusion." + _GUARD
+    )
+
+
+def _narrative(
+    db, result: dict, analyses: list[Analysis], studies: list[Study], cmp: Comparison | None = None
+) -> dict | None:
     """Clinical comparison narrative grounded in the measured/qualitative changes (IMG) and literature on the
     significance of such changes (LIT/GDL); verified sentence by sentence."""
     from app.agent import clinical
@@ -692,34 +942,21 @@ def _narrative(db, result: dict, analyses: list[Analysis], studies: list[Study])
         for ch in p["changes"]
         if ch["change"] in ("new", "persistent", "resolved")
     ][:3] or [f["name"] for a in analyses for f in clinical.clinical_findings(a)][:3]
+    detail = getattr(cmp, "detail", None) or "balanced"
     r = retrieve.gather(
         db,
         f"{' '.join(labels)} interval change imaging follow-up significance",
-        detail="short",
+        detail="short" if detail == "short" else "balanced",
         topic_terms=retrieve.keywords(" ".join(labels), 4) + ["follow-up"],
     )
-    measured = bool(result.get("comparable"))
-    task = (
-        "Write a clinical comparison of Image A and Image B in professional but plain language, using exactly these "
-        "markdown headings: "
-        + "; ".join(f"'## {h}'" for h in NARRATIVE_HEADINGS)
-        + ". Ground every statement about the images in the IMG items. Under the anatomical headings compare the "
-        "depicted anatomy, projection/plane and image quality. Under 'Abnormality comparison' state which "
-        "abnormalities are present on each image and whether they are new, resolved, larger, smaller or unchanged. "
-        + (
-            "Under 'Quantitative measurements' give the measured values with units and say which changes are "
-            "measured and which are qualitative. "
-            if measured
-            else "Under 'Quantitative measurements' state that the images cannot be measured against each other and "
-            "why (from the comparability item). "
-        )
-        + "Under 'Comparative clinical impression' summarise what the comparison means clinically, using LIT/GDL items "
-        "for general knowledge, and how comparability limits the conclusion (for example if the images may not "
-        "come from the same patient). Do not claim progression or treatment response beyond what the IMG items "
-        "support, give no treatment advice, and never mention software, models, scores or probabilities."
-    )
+    task = narrative_task(detail, measured=bool(result.get("comparable")))
     ans = grounded.generate(
-        task, evidence=items + r.evidence, passages=r.passages, detail="detailed", retrieval=r
+        task,
+        evidence=items + r.evidence,
+        passages=r.passages,
+        detail=detail,
+        retrieval=r,
+        max_tokens=NARRATIVE_TOKENS[detail],
     )
     return ans.model_dump(mode="json")
 
@@ -751,8 +988,11 @@ def run_comparison(comparison_id: str) -> None:
                 "order_basis": order_basis,
                 "comparability": comparability(studies),
             }
-            unsupported = [
-                s.title for a, s in zip(analyses, studies, strict=True) if not a.result.get("supported")
+            unsupported = [  # PET without a lesion model still carries comparable uptake measurements
+                s.title
+                for a, s in zip(analyses, studies, strict=True)
+                if not a.result.get("supported")
+                and not (s.modality == "PT" and _measure(a, PET_ITEMS[1]) is not None)
             ]
             if result["comparability"]["level"] == "not comparable" and len(modalities) == 1:
                 result["comparable"] = False
@@ -765,6 +1005,13 @@ def run_comparison(comparison_id: str) -> None:
                     "each study's own findings; any change must be judged clinically."
                 )
                 result["per_study"] = _per_study_findings(analyses, studies)
+            elif len({_dims(s) for s in studies}) > 1:
+                result["comparable"] = False
+                result["reason"] = (
+                    "One study is a single 2D image and the other a 3D volume. Their anatomy cannot be aligned or "
+                    "measured against each other, so they are shown side by side with each study's own findings."
+                )
+                result["per_study"] = _per_study_findings(analyses, studies)
             elif unsupported:
                 result["comparable"] = False
                 result["reason"] = (
@@ -774,13 +1021,13 @@ def run_comparison(comparison_id: str) -> None:
                 result["comparable"] = True
                 modality = modalities.pop()
                 seq = list(zip(analyses, studies, strict=True))
+                fn = handler_for(modality, _dims(studies[0]))
                 for (pa, ps), (ca, cs) in zip(seq, seq[1:], strict=False):
-                    fn = HANDLERS.get(modality)
                     pair = fn(cmp, pa, ps, ca, cs) if fn else compare_generic(pa, ca)
                     pair |= {"prior": pa.id, "current": ca.id}
                     result["pairs"].append(pair)
                     result["warnings"].extend(pair.get("warnings", []))
-                if modality not in HANDLERS:
+                if fn is None:
                     result["warnings"].append(
                         "Only the presence of findings can be compared for this type of image; no measurements."
                     )
@@ -792,10 +1039,10 @@ def run_comparison(comparison_id: str) -> None:
                             {"analysis_id": a.id, "value": m["value"]}
                         )
                 result["timeline"] = {k: v for k, v in timeline.items() if len(v) == len(analyses)}
-                result["narrative"] = _narrative(db, result, analyses, studies)
+                result["narrative"] = _narrative(db, result, analyses, studies, cmp)
             if not result.get("comparable") and not unsupported:
                 result.setdefault("per_study", _per_study_findings(analyses, studies))
-                result["narrative"] = _narrative(db, result, analyses, studies)
+                result["narrative"] = _narrative(db, result, analyses, studies, cmp)
             result["report"] = comparison_report(result)
             cmp.result = result
             cmp.status = "completed"

@@ -6,8 +6,9 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
+from app.api.deps import study_id_of
 from app.core.db import get_db
-from app.core.security import current_user, ensure_access
+from app.core.security import ensure_access, require_view
 from app.db_models import Analysis, Comparison, Conversation, Message, Report, TreatmentBrief, User
 
 router = APIRouter(prefix="/api/evidence", tags=["evidence"])
@@ -31,18 +32,18 @@ def _bundle(
 
 
 @router.get("/{kind}/{obj_id}")
-def evidence(kind: str, obj_id: str, user: User = Depends(current_user), db: Session = Depends(get_db)):
+def evidence(kind: str, obj_id: str, user: User = Depends(require_view()), db: Session = Depends(get_db)):
     if kind == "analysis":
         a = db.get(Analysis, obj_id)
         if a is None:
             raise HTTPException(404, "Not found")
-        ensure_access(user, a.owner_id)
+        ensure_access(user, a.owner_id, db=db, study_id=a.study_id)
         return _bundle(a.result.get("evidence", []), None, None, {"analysis_id": a.id})
     if kind == "report":
         r = db.get(Report, obj_id)
         if r is None:
             raise HTTPException(404, "Not found")
-        ensure_access(user, r.owner_id)
+        ensure_access(user, r.owner_id, db=db, study_id=study_id_of(db, r.analysis_id))
         return _bundle(
             r.content.get("evidence", []),
             r.content.get("verification"),
@@ -66,14 +67,14 @@ def evidence(kind: str, obj_id: str, user: User = Depends(current_user), db: Ses
         c = db.get(Comparison, obj_id)
         if c is None:
             raise HTTPException(404, "Not found")
-        ensure_access(user, c.owner_id)
+        ensure_access(user, c.owner_id, db=db, comparison_id=c.id)
         n = (c.result or {}).get("narrative") or {}
         return _bundle(n.get("evidence", []), n.get("verification"), n.get("evidence_sufficiency"))
     if kind == "treatment":
         t = db.get(TreatmentBrief, obj_id)
         if t is None:
             raise HTTPException(404, "Not found")
-        ensure_access(user, t.owner_id)
+        ensure_access(user, t.owner_id, db=db, study_id=study_id_of(db, t.analysis_id))
         return _bundle(
             t.content.get("evidence", []),
             t.content.get("verification"),

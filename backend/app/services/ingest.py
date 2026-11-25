@@ -31,8 +31,22 @@ DICOM_TO_CODE = {
 REFINEMENTS = {"XR": {"CXR", "XR"}, "PATH": {"PATH", "MICRO"}}
 
 
-def resolve_modality(decoded: list[DecodedSeries], declared: str | None) -> tuple[str, str]:
+CHEST_WORDS = ("CHEST", "THORAX", "LUNG", "TORAX", "THORACIC")
+
+
+def _is_chest(text: str) -> bool:
+    return any(w in text.upper() for w in CHEST_WORDS)
+
+
+def resolve_modality(
+    decoded: list[DecodedSeries], declared: str | None, body_part: str = ""
+) -> tuple[str, str]:
+    """Radiographs (X-ray) are one category: a radiograph of the chest is analysed as CXR (validated chest models),
+    any other body region as XR (described, no diagnostic model). DICOM CR/DX and declared XR are both resolved
+    this way, so 'X-ray' and 'Radiograph' never become two categories."""
     declared = (declared or "").upper() or None
+    if declared == "XR" and _is_chest(body_part):
+        declared = "CXR"
     if declared and declared not in MODALITY_SUPPORT:
         raise IngestError(f"Unknown modality '{declared}'. Choose one of: {', '.join(MODALITY_SUPPORT)}")
     tags = {str(d.meta.get("Modality", "")).upper() for d in decoded if d.meta.get("Modality")}
@@ -45,7 +59,7 @@ def resolve_modality(decoded: list[DecodedSeries], declared: str | None) -> tupl
                 str(decoded[0].meta.get(k, ""))
                 for k in ("BodyPartExamined", "StudyDescription", "SeriesDescription", "ProtocolName")
             )
-            if any(w in text.upper() for w in ("CHEST", "THORAX", "LUNG", "TORAX")):
+            if _is_chest(text + " " + body_part):
                 code = "CXR"
         if declared and declared != code:
             if declared in REFINEMENTS.get(code, set()):
@@ -65,13 +79,14 @@ def create_study(
     title: str,
     declared: str | None,
     body_part: str = "",
+    specimen: str = "",
     patient_ref: str = "",
     acquired_on: str = "",
     notes: str = "",
     channel_labels: list[str] | None = None,
 ) -> tuple[Study, list[str]]:
     decoded = decode_upload(files, channel_labels)
-    modality, source = resolve_modality(decoded, declared)
+    modality, source = resolve_modality(decoded, declared, body_part)
     ndims = {d.ndim for d in decoded}
     if len(ndims) > 1:
         raise IngestError("Upload mixes 2D images and 3D volumes; upload them as separate studies.")
@@ -85,7 +100,10 @@ def create_study(
         patient_ref=patient_ref,
         modality=modality,
         modality_source=source,
-        body_part=body_part or str(decoded[0].meta.get("BodyPartExamined", "")),
+        body_part=body_part
+        or str(decoded[0].meta.get("BodyPartExamined", ""))
+        or ("Chest" if modality == "CXR" else ""),
+        specimen=specimen,
         acquired_on=acquired_on,
         notes=notes,
     )

@@ -20,6 +20,7 @@ from functools import lru_cache
 import httpx
 
 from app.core.config import get_settings
+from app.services import telemetry
 
 log = logging.getLogger("medvision.llm")
 THINK_BUDGET = 8192
@@ -116,10 +117,12 @@ def chat(
     text = _THINK_TAG.sub("", "".join(parts)).strip()
     if not text:
         raise LLMError("The language model produced no answer (reasoning budget exhausted).")
+    runtime_ms = round((time.perf_counter() - t0) * 1000, 1)
+    telemetry.record_latency("llm", runtime_ms, int(final.get("eval_count", 0)))
     return LLMResult(
         text=text,
         model=s.llm_model,
-        runtime_ms=round((time.perf_counter() - t0) * 1000, 1),
+        runtime_ms=runtime_ms,
         eval_tokens=int(final.get("eval_count", 0)),
         truncated=final.get("done_reason") == "length",
         prompt_tokens=int(final.get("prompt_eval_count", 0)),

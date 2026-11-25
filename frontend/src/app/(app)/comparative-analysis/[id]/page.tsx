@@ -1,24 +1,21 @@
 "use client";
 
-import { ArrowRight, Columns2, LoaderCircle, Ruler } from "lucide-react";
+import { SrCell, SrHead } from "@/components/medvision/data-table";
+import { ArrowRight, Columns2, History, LoaderCircle, Ruler } from "lucide-react";
+import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 import { GroundedText } from "@/components/medvision/grounded-text";
 import { ImageViewer, type ViewState } from "@/components/medvision/image-viewer";
-import { JobStatus, ModalityBadge, Notice, PageHeader, Pill } from "@/components/medvision/primitives";
+import { DetailBadge, ExportButtons, JobStatus, ModalityBadge, Notice, PageHeader } from "@/components/medvision/primitives";
+import { useReadyNotice } from "@/components/medvision/providers";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useApi, usePolling } from "@/lib/hooks";
 import { toAnnotations } from "@/components/medvision/study-viewer";
 import type { Analysis, ChangeRow, Comparison, ComparisonPair, Region } from "@/lib/types";
-import { cn } from "@/lib/utils";
-
-const LEVEL: Record<string, string> = {
-  comparable: "border-st-confirmed/30 text-st-confirmed",
-  limited: "border-st-suspected/35 text-st-suspected",
-  "not comparable": "border-st-rejected/35 text-st-rejected",
-};
 
 function fmt(v: number | null) {
   return v === null || v === undefined ? "—" : Number.isInteger(v) ? String(v) : v.toFixed(2).replace(/\.?0+$/, "");
@@ -45,6 +42,7 @@ function Measurements({ rows }: { rows: ChangeRow[] }) {
           <Table>
             <TableHeader>
               <TableRow>
+                <SrHead />
                 <TableHead>Measurement</TableHead>
                 <TableHead className="text-right">Image A</TableHead>
                 <TableHead className="text-right">Image B</TableHead>
@@ -55,6 +53,7 @@ function Measurements({ rows }: { rows: ChangeRow[] }) {
             <TableBody>
               {measured.map((r, i) => (
                 <TableRow key={i}>
+                  <SrCell n={i + 1} />
                   <TableCell className="text-xs whitespace-normal">{r.item}</TableCell>
                   <TableCell className="text-right font-mono text-xs">{fmt(r.prior)}</TableCell>
                   <TableCell className="text-right font-mono text-xs">{fmt(r.current)}</TableCell>
@@ -119,12 +118,14 @@ function Viewers({ cmp, pair, idx }: { cmp: Comparison; pair: ComparisonPair | n
 export default function ComparisonPage() {
   const { id } = useParams<{ id: string }>();
   const { data: cmp } = usePolling<Comparison>(`/comparisons/${id}`, 2000);
+  useReadyNotice(cmp?.status, "Comparative analysis");
   if (!cmp) return <Skeleton className="h-[600px] rounded-xl" />;
   const r = cmp.result;
   const pair = r.pairs?.[0] ?? null;
   return (
     <>
       <PageHeader
+        back={{ href: "/comparative-analysis?fresh=1", label: "Comparative Analysis" }}
         icon={Columns2}
         title="Comparative Analysis"
         description={
@@ -136,8 +137,16 @@ export default function ComparisonPage() {
                 <span className="font-semibold">{String.fromCharCode(65 + i)}</span> <ModalityBadge code={a.modality} /> {a.title}
               </span>
             ))}
-            {r.comparability && <Pill className={cn("ml-1", LEVEL[r.comparability.level])}>{r.comparability.level}</Pill>}
+            <DetailBadge detail={cmp.detail ?? "balanced"} />
           </span>
+        }
+        actions={
+          <>
+            <Button variant="outline" render={<Link href="/comparative-analysis/history" />}>
+              <History /> Previous Comparisons
+            </Button>
+            {cmp.status === "completed" && <ExportButtons base={`/api/comparisons/${cmp.id}`} />}
+          </>
         }
       />
       {cmp.status === "failed" && <Notice tone="danger" title="Comparison failed">{cmp.error}</Notice>}
@@ -164,17 +173,20 @@ export default function ComparisonPage() {
             </Card>
             <div className="min-w-0 space-y-4">
               {pair && <Measurements rows={pair.changes} />}
-              {r.comparability && (r.comparability.notes.length > 0 || (r.warnings ?? []).length > 0) && (
+              {!r.comparable && (r.per_study ?? []).length > 0 && (
                 <Card>
                   <CardHeader>
-                    <CardTitle className="text-sm">How comparable are these images?</CardTitle>
+                    <CardTitle className="text-sm">Findings of each image</CardTitle>
                   </CardHeader>
-                  <CardContent>
-                    <ul className="list-disc space-y-1 pl-4 text-xs text-muted-foreground">
-                      {[...r.comparability.notes, ...(r.warnings ?? [])].map((n) => (
-                        <li key={n}>{n}</li>
-                      ))}
-                    </ul>
+                  <CardContent className="space-y-2 text-xs">
+                    {(r.per_study ?? []).map((p, i) => (
+                      <div key={p.analysis_id}>
+                        <p className="font-medium">
+                          {String.fromCharCode(65 + i)} · {p.title}
+                        </p>
+                        <p className="text-muted-foreground">{p.findings.length ? p.findings.join("; ") : "No abnormality identified"}</p>
+                      </div>
+                    ))}
                   </CardContent>
                 </Card>
               )}

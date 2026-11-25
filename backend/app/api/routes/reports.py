@@ -1,32 +1,36 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.api.deps import completed_analysis
+from app.api.deps import completed_analysis, study_id_of
 from app.core.audit import audit
 from app.core.db import get_db
-from app.core.security import current_user, ensure_access, require_role
-from app.db_models import Analysis, Report, User
+from app.core.security import ensure_access, owned_by_scope, require_any_perm, require_perm
+from app.db_models import Analysis, Report, Study, User
 from app.schemas.api import ReportIn, ReportOut
 from app.services import export, jobs, reports
 
 router = APIRouter(prefix="/api/reports", tags=["reports"])
+can_view = require_any_perm(
+    "reports.view", "findings.view", "findings.review"
+)  # reviewers see the reports they sign off
+can_create = require_perm("reports.create")
+can_delete = require_perm("reports.delete")
 
 
-def _get(db: Session, user: User, report_id: str) -> Report:
+def _get(db: Session, user: User, report_id: str, *, write: bool = False) -> Report:
     rep = db.get(Report, report_id)
     if rep is None:
         raise HTTPException(404, "Not found")
-    ensure_access(user, rep.owner_id)
+    ensure_access(user, rep.owner_id, write=write, db=db, study_id=study_id_of(db, rep.analysis_id))
     return rep
 
 
 @router.post("", response_model=ReportOut, status_code=202)
 def create_report(
-    body: ReportIn, request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)
+    body: ReportIn, request: Request, user: User = Depends(can_create), db: Session = Depends(get_db)
 ):
     a = completed_analysis(db, user, body.analysis_id)
     rep = Report(analysis_id=a.id, owner_id=a.owner_id, detail=body.detail)
@@ -51,21 +55,33 @@ def create_report(
 def list_reports(
     analysis_id: str | None = None,
     study_id: str | None = None,
-    user: User = Depends(current_user),
+    limit: int = 500,
+    user: User = Depends(can_view),
     db: Session = Depends(get_db),
 ):
-    q = select(Report).order_by(Report.created_at.desc())
-    if user.role != "admin":
-        q = q.where(Report.owner_id == user.id)
+    q = owned_by_scope(
+        select(Report, Study)
+        .join(Analysis, Analysis.id == Report.analysis_id)
+        .join(Study, Study.id == Analysis.study_id)
+        .order_by(Report.created_at.desc()),
+        Report,
+        user,
+        study_col=Study.id,
+    )
     if analysis_id:
         q = q.where(Report.analysis_id == analysis_id)
     if study_id:  # every analysis of that study (results always belong to the selected study)
-        q = q.where(Report.analysis_id.in_(select(Analysis.id).where(Analysis.study_id == study_id)))
-    return db.scalars(q.limit(200)).all()
+        q = q.where(Study.id == study_id)
+    out = []
+    for rep, study in db.execute(q.limit(min(limit, 1000))).all():
+        o = ReportOut.model_validate(rep)
+        o.study_id, o.study_title, o.modality = study.id, study.title, study.modality
+        out.append(o)
+    return out
 
 
 @router.get("/{report_id}", response_model=ReportOut)
-def read_report(report_id: str, user: User = Depends(current_user), db: Session = Depends(get_db)):
+def read_report(report_id: str, user: User = Depends(can_view), db: Session = Depends(get_db)):
     return _get(db, user, report_id)
 
 
@@ -73,11 +89,11 @@ def read_report(report_id: str, user: User = Depends(current_user), db: Session 
 def finalise(
     report_id: str,
     request: Request,
-    user: User = Depends(require_role("clinician", "admin")),
+    user: User = Depends(require_perm("findings.review")),
     db: Session = Depends(get_db),
 ):
-    """Sign off a report. Allowed only when a clinician has reviewed every primary AI-detected finding; the final
-    report is rebuilt from the confirmed findings."""
+    """Sign off a report (findings.review permission). Allowed only when every primary AI-detected finding has been
+    reviewed; the final report is rebuilt from the confirmed findings."""
     rep = _get(db, user, report_id)
     if rep.status != "completed":
         raise HTTPException(409, f"Report is {rep.status}")
@@ -98,19 +114,13 @@ def export_report(
     report_id: str,
     request: Request,
     format: str = "pdf",
-    user: User = Depends(current_user),
+    user: User = Depends(can_view),
     db: Session = Depends(get_db),
 ):
     rep = _get(db, user, report_id)
     if rep.status != "completed":
         raise HTTPException(409, f"Report is {rep.status}")
-    if format == "pdf":
-        data, mime = export.to_pdf(rep.content), "application/pdf"
-    elif format == "docx":
-        data = export.to_docx(rep.content)
-        mime = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-    else:
-        raise HTTPException(400, "format must be pdf or docx")
+    data, mime = export.render(rep.content, format)
     audit(
         db,
         "report.export",
@@ -120,15 +130,16 @@ def export_report(
         request=request,
         format=format,
     )
-    return Response(
-        data,
-        media_type=mime,
-        headers={"Content-Disposition": f'attachment; filename="medvision-report-{rep.id[:8]}.{format}"'},
-    )
+    return export.attachment(data, mime, f"medvision-report-{rep.id[:8]}.{format}")
 
 
 @router.delete("/{report_id}", status_code=204)
-def delete_report(report_id: str, user: User = Depends(current_user), db: Session = Depends(get_db)):
-    rep = _get(db, user, report_id)
+def delete_report(
+    report_id: str, request: Request, user: User = Depends(can_delete), db: Session = Depends(get_db)
+):
+    rep = _get(db, user, report_id, write=True)
     db.delete(rep)
     db.commit()
+    audit(
+        db, "report.delete", user_id=user.id, resource_type="report", resource_id=report_id, request=request
+    )

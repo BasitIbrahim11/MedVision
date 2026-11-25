@@ -8,13 +8,13 @@ import { toast } from "sonner";
 import { StudyEditDialog } from "@/components/medvision/study-edit-dialog";
 import { ImageViewer } from "@/components/medvision/image-viewer";
 import { fmtDate, JobStatus, ModalityBadge, Notice, PageHeader, Pill } from "@/components/medvision/primitives";
+import { useCan } from "@/components/medvision/providers";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "@/lib/api";
 import { useApi } from "@/lib/hooks";
-import { SUPPORTED } from "@/lib/modalities";
 import type { Analysis, AnalysisSummary, Study } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -25,6 +25,7 @@ export default function StudyPage() {
   const { data: analyses } = useApi<AnalysisSummary[]>(`/analyses?study_id=${id}`);
   const [active, setActive] = useState(0);
   const [labels, setLabels] = useState<Record<string, string>>({});
+  const can = useCan();
 
   if (!study) return <Skeleton className="h-[600px] rounded-xl" />;
   const series = study.series[active] ?? study.series[0];
@@ -51,6 +52,7 @@ export default function StudyPage() {
   return (
     <>
       <PageHeader
+        back={{ href: "/library", label: "Image Library" }}
         icon={Images}
         title={study.title}
         description={
@@ -63,17 +65,19 @@ export default function StudyPage() {
         }
         actions={
           <>
-            <StudyEditDialog study={study} onSaved={setData} />
-            <Button onClick={() => void analyze(false)}>
-              <Play /> Run analysis
-            </Button>
+            {can("studies.edit") && <StudyEditDialog study={study} onSaved={setData} />}
+            {can("analysis.run") && (
+              <Button onClick={() => void analyze(false)}>
+                <Play /> Run analysis
+              </Button>
+            )}
           </>
         }
       />
-      {!SUPPORTED.has(study.modality) && (
+      {!study.diagnosis?.supported && (
         <Notice tone="info" className="mb-4" title="Description only">
-          No disease-detection model covers this type of image. MedVision describes the image and uses it in every section,
-          but reports no diagnostic findings.
+          {study.diagnosis?.reason || "No disease-detection model covers this type of image."} MedVision describes the image
+          and uses it in every section, but reports no diagnostic findings.
         </Notice>
       )}
       <div className="grid gap-4 xl:grid-cols-[1fr_380px]">
@@ -104,7 +108,10 @@ export default function StudyPage() {
                       className="mt-2 h-7 text-xs"
                       placeholder="Sequence label (T1, T1c, T2, FLAIR)"
                       defaultValue={s.label}
-                      onChange={(e) => setLabels((l) => ({ ...l, [s.id]: e.target.value }))}
+                      onChange={(e) => {
+                        const value = e.target.value; // read during the event, not later inside the updater
+                        setLabels((l) => ({ ...l, [s.id]: value }));
+                      }}
                     />
                   )}
                   {(s.quality.issues ?? []).length > 0 && (

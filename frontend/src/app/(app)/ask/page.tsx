@@ -9,14 +9,6 @@ import { EmptyState, PageHeader } from "@/components/medvision/primitives";
 import { AnalysisProgress, StudyPicker, useSelectedStudy, useStudyAnalysis } from "@/components/medvision/study-picker";
 import { Button } from "@/components/ui/button";
 
-const STUDY_ACTIONS = [
-  "What does this image show, and where are the abnormalities?",
-  "Write an imaging report for this study",
-  "Compare this image with the prior study",
-  "What are the treatment and clinical management options for these findings?",
-  "What are the possible differential diagnoses?",
-];
-
 function StudyImage({ studyId }: { studyId: string }) {
   const state = useStudyAnalysis(studyId);
   if (!state.analysis) return <AnalysisProgress state={state} />;
@@ -45,12 +37,12 @@ function Ask() {
           key={studyId}
           kind="assistant"
           studyId={studyId}
-          suggestions={STUDY_ACTIONS}
+          intro="Select a medical study and ask questions about its imaging findings."
           header={<StudyImage studyId={studyId} />}
         />
       ) : (
         <EmptyState icon={MessagesSquare} title="Select a study to ask about">
-          Choose a study from the Image Library above. For general medical questions use{" "}
+          Select a medical study and ask questions about its imaging findings. For general medical questions use{" "}
           <Link href="/knowledge" className="inline-flex items-center gap-1 text-primary">
             <BookOpenText className="size-3.5" /> Medical Knowledge
           </Link>

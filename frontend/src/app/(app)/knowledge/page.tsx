@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { ChatWorkspace } from "@/components/medvision/chat";
 import { EvidenceViewer } from "@/components/medvision/evidence-viewer";
 import { PageHeader, Pill } from "@/components/medvision/primitives";
-import { useAuth } from "@/components/medvision/providers";
+import { useCan } from "@/components/medvision/providers";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -15,16 +15,8 @@ import { api } from "@/lib/api";
 import { useApi } from "@/lib/hooks";
 import type { EvidenceItem } from "@/lib/types";
 
-const SUGGESTIONS = [
-  "What is the recommended management of primary spontaneous pneumothorax?",
-  "How is community-acquired pneumonia diagnosed in adults?",
-  "What are the risk factors for lung cancer and who should be screened?",
-  "What does breast density mean for mammography screening?",
-  "What is the pathophysiology of glioblastoma?",
-];
-
 function KnowledgeBase() {
-  const { user } = useAuth();
+  const can = useCan();
   const { data: stats, reload } = useApi<{ source: string; evidence_type: string; documents: number; chunks: number }[]>(
     "/knowledge/stats",
   );
@@ -76,7 +68,7 @@ function KnowledgeBase() {
             ))}
           </CardContent>
         </Card>
-        {user && user.role !== "researcher" && (
+        {can("system.configure") && (
           <Card>
             <CardHeader>
               <CardTitle className="text-sm">Add PubMed literature</CardTitle>
@@ -135,7 +127,7 @@ export default function KnowledgePage() {
           <TabsTrigger value="sources">Knowledge base</TabsTrigger>
         </TabsList>
         <TabsContent value="ask" className="pt-3">
-          <ChatWorkspace kind="knowledge" suggestions={SUGGESTIONS} />
+          <ChatWorkspace kind="knowledge" intro="Explore medical conditions, anatomy, diagnostics, and evidence-based clinical knowledge." />
         </TabsContent>
         <TabsContent value="sources" className="pt-3">
           <KnowledgeBase />

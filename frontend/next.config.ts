@@ -16,6 +16,9 @@ const nextConfig: NextConfig = {
   },
   experimental: {
     proxyTimeout: 10 * 60 * 1000, // large DICOM uploads
+    // With a proxy (src/proxy.ts) configured, Next buffers request bodies and silently truncates them at 10 MB,
+    // which broke browser uploads of PET/CT volumes. Match the backend limit (MEDVISION_MAX_UPLOAD_MB = 1024).
+    proxyClientMaxBodySize: "1gb",
   },
   async rewrites() {
     return [{ source: "/api/:path*", destination: `${API_URL}/api/:path*` }];

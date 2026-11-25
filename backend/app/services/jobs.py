@@ -52,6 +52,14 @@ def queue_depths() -> dict[str, int]:
         return {}
 
 
+def vision_busy() -> bool:
+    """True while a vision-queue job is executing."""
+    try:
+        return StartedJobRegistry("vision", connection=redis_conn()).count > 0
+    except Exception:
+        return True
+
+
 def llm_busy() -> bool:
     """True while an LLM-queue job is executing (it may be generating on the GPU right now)."""
     try:

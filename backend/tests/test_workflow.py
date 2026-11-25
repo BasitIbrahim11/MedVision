@@ -229,6 +229,33 @@ def test_regions_are_real_and_clinically_named(client):
     ]  # no attention maps, no raw secondary scores
 
 
+def test_indeterminate_regions_are_named_by_the_area(client):
+    """An indeterminate whole-image result does not label its outlined areas with the verdict itself."""
+    user = register(client)
+    study = _study(client)
+    sid = study["series"][0]["id"]
+    locs = [{"id": "L1", "series_id": sid, "kind": "mask", "source": "segmentation", "label": "Lesion regions",
+             "model_id": "medvision-cxr-lesion", "labels": {"1": "1", "2": "2"}}]  # fmt: skip
+    abns = [
+        {"id": f"A{k}", "finding_id": "F1", "label": "Area of possible abnormality", "series_id": sid,
+         "model_id": "medvision-cxr-lesion", "source": "segmentation", "localization_id": "L1", "mask_value": k}
+        for k in (1, 2)
+    ]  # fmt: skip
+    findings = [
+        _finding(
+            "F1",
+            "Indeterminate chest radiograph",
+            "indeterminate",
+            primary=True,
+            abnormality_ids=["A1", "A2"],
+            series_id=sid,
+        )  # fmt: skip
+    ]
+    aid = _insert(study, user["id"], _result(study, findings, abns, locs))
+    labels = [r["label"] for r in client.get(f"/api/analyses/{aid}/regions").json()]
+    assert labels == ["Area of possible abnormality (1)", "Area of possible abnormality (2)"]
+
+
 def test_reports_and_treatment_lists_follow_the_selected_study(client):
     user = register(client)
     s1, s2 = _study(client), _study(client)

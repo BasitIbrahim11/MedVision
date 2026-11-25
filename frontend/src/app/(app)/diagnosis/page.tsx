@@ -1,11 +1,14 @@
 "use client";
 
-import { BadgeCheck, ChevronDown, Crosshair, ExternalLink, FileText, MapPinOff, MessagesSquare, Stethoscope } from "lucide-react";
+import { BadgeCheck, ChevronDown, Crosshair, ExternalLink, FileText, History, MapPinOff, MessagesSquare, Siren, Stethoscope } from "lucide-react";
 import Link from "next/link";
-import { Suspense, useState } from "react";
+import { Suspense, useReducer, useState } from "react";
 import { StudyViewer } from "@/components/medvision/study-viewer";
 import { EmptyState, Notice, PageHeader, Pill, UrgencyBadge } from "@/components/medvision/primitives";
 import { AnalysisProgress, StudyPicker, useSelectedStudy, useStudyAnalysis } from "@/components/medvision/study-picker";
+import { BatchPanel } from "@/components/medvision/batch-panel";
+import { SectionHistory } from "@/components/medvision/section-history";
+import { useCan } from "@/components/medvision/providers";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -47,13 +50,31 @@ function FindingCard({
           )}
           <UrgencyBadge urgency={d.urgency} basis={d.urgency_basis} />
         </button>
-        {explanation && <p className="text-sm leading-relaxed text-foreground/85">{explanation}</p>}
+        {explanation && (
+          <div>
+            <p className="text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">Clinical interpretation</p>
+            <p className="text-sm leading-relaxed text-foreground/85">{explanation}</p>
+          </div>
+        )}
         {d.characteristics.length > 0 && (
-          <ul className="space-y-0.5 text-xs text-muted-foreground">
-            {d.characteristics.map((c) => (
-              <li key={c}>{c}</li>
-            ))}
-          </ul>
+          <div>
+            <p className="text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
+              {main ? "Imaging characteristics (measured on this image)" : "Location"}
+            </p>
+            <ul className="space-y-0.5 text-xs text-foreground/80">
+              {d.characteristics.map((c) => (
+                <li key={c}>{c}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {d.typical_appearance && (
+          <div>
+            <p className="text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">Typical appearance</p>
+            <p className="text-xs leading-relaxed text-foreground/80">
+              {d.typical_appearance} <span className="text-muted-foreground">(general description of this finding type, not measured on this image)</span>
+            </p>
+          </div>
         )}
         {!main && (
           <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
@@ -122,6 +143,7 @@ function FindingCard({
 }
 
 function Workspace({ analysis, studyId }: { analysis: Analysis; studyId: string }) {
+  const can = useCan();
   const { data: view, error } = useApi<DiagnosisView>(`/analyses/${analysis.id}/diagnosis`);
   const [choice, setChoice] = useState<{ card: string; region: string | null } | null>(null);
   if (error) return <Notice tone="danger" title="Could not load the findings">{error}</Notice>;
@@ -151,7 +173,7 @@ function Workspace({ analysis, studyId }: { analysis: Analysis; studyId: string 
         ) : (
           <p className={cn("rounded-lg border px-3 py-2 text-sm font-medium", BANNER[category])}>
             {view.no_abnormality
-              ? "No abnormality identified by the available analysis. This does not rule out disease; clinical assessment remains essential."
+              ? `${view.assessment.summary || "No abnormality identified by the available analysis."} This does not rule out disease; clinical assessment remains essential.`
               : view.assessment.summary || "Abnormality identified."}
           </p>
         )}
@@ -169,16 +191,28 @@ function Workspace({ analysis, studyId }: { analysis: Analysis; studyId: string 
             Not identified: {view.negatives.map((n) => n.label.toLowerCase()).join(", ")}.
           </p>
         )}
+        {view.supported && view.not_assessed && (
+          <p className="text-xs text-muted-foreground">
+            <span className="font-medium text-foreground/80">Not assessed:</span> {view.not_assessed}. Their validated accuracy was below MedVision&apos;s
+            reporting standard, so the absence of these findings here is not a negative result.
+          </p>
+        )}
         <div className="flex flex-wrap gap-2 pt-1">
-          <Button size="sm" variant="outline" render={<Link href={`/reports?study=${studyId}`} />}>
-            <FileText /> Report
-          </Button>
-          <Button size="sm" variant="outline" render={<Link href={`/ask?study=${studyId}`} />}>
-            <MessagesSquare /> Ask about this image
-          </Button>
-          <Button size="sm" variant="outline" render={<Link href={`/treatment?study=${studyId}`} />}>
-            <Stethoscope /> Clinical management
-          </Button>
+          {can("reports.view") && (
+            <Button size="sm" variant="outline" render={<Link href={`/reports?study=${studyId}`} />}>
+              <FileText /> Report
+            </Button>
+          )}
+          {can("assistant.use") && (
+            <Button size="sm" variant="outline" render={<Link href={`/ask?study=${studyId}`} />}>
+              <MessagesSquare /> Ask about this image
+            </Button>
+          )}
+          {can("treatment.view") && (
+            <Button size="sm" variant="outline" render={<Link href={`/treatment?study=${studyId}`} />}>
+              <Stethoscope /> Clinical management
+            </Button>
+          )}
         </div>
       </div>
     </div>
@@ -186,15 +220,36 @@ function Workspace({ analysis, studyId }: { analysis: Analysis; studyId: string 
 }
 
 function Diagnosis() {
+  const can = useCan();
   const [studyId, setStudyId] = useSelectedStudy();
   const state = useStudyAnalysis(studyId);
+  const [historyKey, refreshHistory] = useReducer((n: number) => n + 1, 0);
   return (
     <>
       <PageHeader
         icon={Crosshair}
         title="Disease Diagnosis"
         description="Diseases and abnormalities supported by the selected image, each with a short explanation, its visible characteristics and the affected region highlighted."
-        actions={<StudyPicker value={studyId} onChange={setStudyId} className="w-full sm:w-[420px]" />}
+        actions={
+          <>
+            {can("analysis.run") && (
+              <BatchPanel
+                kind="diagnosis"
+                label="Run Disease Diagnosis for Selected Studies"
+                description="Each selected study is analysed by the diagnostic workflow for its own modality, body part and specimen. Studies without a validated diagnostic model are skipped with the reason; current results are reused."
+                review={(it) => `/diagnosis?study=${it.study_id}`}
+                onProgress={refreshHistory}
+              />
+            )}
+            <Button variant="outline" render={<Link href="/diagnosis/history" />}>
+              <History /> Diagnosis History
+            </Button>
+            <StudyPicker value={studyId} onChange={setStudyId} className="w-full sm:w-[420px]" />
+            <Button variant="outline" render={<Link href="/urgent-studies" />}>
+              <Siren /> Urgent Studies
+            </Button>
+          </>
+        }
       />
       {!studyId ? (
         <EmptyState icon={Crosshair} title="Select a study">
@@ -205,6 +260,7 @@ function Diagnosis() {
       ) : (
         <AnalysisProgress state={state} />
       )}
+      <SectionHistory section="diagnosis" refreshKey={historyKey} studyId={studyId || undefined} />
     </>
   );
 }

@@ -16,7 +16,7 @@ from app.db_models import KnowledgeSource
 from app.rag.embed import DIM, embed
 from app.rag.sources import Document, classify
 
-COLLECTION = "medvision_evidence"
+COLLECTION = get_settings().qdrant_collection
 CHUNK_CHARS = 900
 OVERLAP = 150
 

@@ -51,6 +51,30 @@ export interface Annotation {
   slices?: number[] | null;
   /** the selected region: emphasised, and the viewer jumps to its slice */
   active?: boolean;
+  /** anatomy mode: outline and badge colour of this structure */
+  color?: string;
+}
+
+type Rect = [number, number, number, number];
+
+/** Name-badge positions beside their regions (display pixels), nudged so badges never overlap one another. */
+function placeBadges(items: { key: string; label: string; rect: number[] }[], scale: number, width: number) {
+  const fs = 11.5 / scale;
+  const bh = fs + 6 / scale;
+  const gap = 3 / scale;
+  const placed: Rect[] = [];
+  return items.map(({ key, label, rect }) => {
+    const bw = label.length * fs * 0.56 + 10 / scale;
+    const x = Math.max(0, Math.min((rect[0] + rect[2]) / 2 - bw / 2, width - bw));
+    let y = rect[1] - bh - gap >= 0 ? rect[1] - bh - gap : rect[3] + gap;
+    for (let tries = 0; tries < 8; tries++) {
+      const hit = placed.find((p) => x < p[2] && p[0] < x + bw && y < p[3] && p[1] < y + bh);
+      if (!hit) break;
+      y = hit[3] + gap;
+    }
+    placed.push([x, y, x + bw, y + bh]);
+    return { key, x, y, w: bw, h: bh, fs, anchor: [(rect[0] + rect[2]) / 2, y < rect[1] ? rect[1] : rect[3]] as [number, number] };
+  });
 }
 
 /** Voxel box -> display-pixel rectangle of one slice (mirror of backend render.box3d_to_display). */
@@ -123,6 +147,7 @@ export function ImageViewer({
   showOverlays = true,
   highlight = null,
   annotations = [],
+  anatomy = false,
 }: {
   seriesId: string;
   analysisId?: string;
@@ -145,6 +170,9 @@ export function ImageViewer({
   highlight?: Highlight | null;
   /** labelled regions drawn together (outline + disease-name badge); ignored while `highlight` is set */
   annotations?: Annotation[];
+  /** anatomy mode: each annotation is one structure - only its own label of the mask is drawn, in its colour, with
+   * its name badge on the structure's extent in the CURRENT slice and plane (server-measured, never estimated) */
+  anatomy?: boolean;
 }) {
   const { data: info } = useApi<SeriesInfo>(`/series/${seriesId}/info`);
   const { ref, size } = useSize<HTMLDivElement>();
@@ -259,8 +287,49 @@ export function ImageViewer({
     : sliceUrl(seriesId, plane, ownIndex, debWin?.c, debWin?.w);
   const loaded = loadedSrc === src;
 
+  // anatomy mode: where each structure's label lies on this slice, per mask localisation (display pixels)
+  const anatomyMode = anatomy && !highlight && annotations.length > 0;
+  const sliceKey = `${plane}:${ownIndex}`;
+  const maskLocIds = anatomyMode ? [...new Set(annotations.filter((a) => a.maskValue != null).map((a) => a.localizationId))].sort() : [];
+  const maskLocKey = maskLocIds.join(",");
+  const [labelRects, setLabelRects] = useState<{ slice: string; rects: Record<string, Record<number, number[]>> } | null>(null);
+  useEffect(() => {
+    if (!analysisId || !maskLocKey || !info) return;
+    let cancelled = false;
+    Promise.all(
+      maskLocKey.split(",").map((id) =>
+        api<{ value: number; rect: number[] }[]>(`/analyses/${analysisId}/label-boxes/${id}?plane=${plane}&index=${ownIndex}`).then(
+          (r) => [id, Object.fromEntries(r.map((x) => [x.value, x.rect]))] as const,
+        ),
+      ),
+    )
+      .then((e) => !cancelled && setLabelRects({ slice: `${plane}:${ownIndex}`, rects: Object.fromEntries(e) }))
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [analysisId, maskLocKey, plane, ownIndex, info]);
+  // only rectangles measured on the slice now shown (none while the new slice's are loading)
+  const rectsNow = labelRects?.slice === sliceKey ? labelRects.rects : null;
+  const anatomyMarks =
+    anatomyMode && info && overlaysOn
+      ? annotations.flatMap((a) => {
+          if (a.maskValue != null) {
+            const r = rectsNow?.[a.localizationId]?.[a.maskValue];
+            return r ? [{ a, rect: r, outline: false }] : [];
+          }
+          if (a.box?.length === 4 && !is3d) return [{ a, rect: a.box.map((v) => (v * display[0]) / info.shape[0]), outline: true }];
+          return [];
+        })
+      : [];
+  const badges = placeBadges(
+    anatomyMarks.map(({ a, rect }) => ({ key: a.key, label: a.label, rect })),
+    scale,
+    display[1],
+  );
+
   const hlLoc = highlight ? layers.find((l) => l.id === highlight.localizationId) : undefined;
-  const annMode = !highlight && annotations.length > 0;
+  const annMode = !anatomy && !highlight && annotations.length > 0;
   const annLocIds = new Set(annotations.map((a) => a.localizationId));
   const rasterLayers = highlight
     ? hlLoc && (hlLoc.kind === "mask" || hlLoc.kind === "heatmap") && overlaysOn
@@ -268,7 +337,9 @@ export function ImageViewer({
       : []
     : annMode
       ? layers.filter((l) => l.kind === "mask" && annLocIds.has(l.id) && overlaysOn)
-      : layers.filter((l) => (l.kind === "mask" || l.kind === "heatmap") && visible.has(l.id) && overlaysOn);
+      : anatomy
+        ? [] // anatomy mode draws one overlay per selected structure below
+        : layers.filter((l) => (l.kind === "mask" || l.kind === "heatmap") && visible.has(l.id) && overlaysOn);
   // labelled regions on the current slice, in display pixels
   const annRects =
     annMode && info && overlaysOn
@@ -285,8 +356,8 @@ export function ImageViewer({
       : [];
   const boxLayerIds = highlight
     ? new Set([highlight.localizationId])
-    : annMode
-      ? new Set<string>() // annotation outlines replace the generic detection boxes
+    : annMode || anatomyMode
+      ? new Set<string>() // annotation / structure outlines replace the generic detection boxes
       : new Set(layers.filter((l) => visible.has(l.id)).map((l) => l.id));
   const shownBoxes = overlaysOn ? boxes.filter((b) => boxLayerIds.has(b.id)) : [];
   // 2D highlight box (image pixels -> display pixels); 3D boxes come from the boxes endpoint above
@@ -343,9 +414,11 @@ export function ImageViewer({
     return () => el.removeEventListener("wheel", prevent);
   }, [containerRef]);
 
-  const legend = rasterLayers
-    .filter((l) => l.kind === "mask" && l.labels)
-    .flatMap((l) => Object.entries(l.labels!).map(([k, name]) => ({ name, color: l.colors?.[k] ?? "#22d3ee" })));
+  const legend = anatomyMode
+    ? annotations.map((a) => ({ name: a.label, color: a.color ?? "#22d3ee" }))
+    : rasterLayers
+        .filter((l) => l.kind === "mask" && l.labels)
+        .flatMap((l) => Object.entries(l.labels!).map(([k, name]) => ({ name, color: l.colors?.[k] ?? "#22d3ee" })));
 
   return (
     <div className="flex flex-col overflow-hidden rounded-xl border bg-card">
@@ -416,7 +489,7 @@ export function ImageViewer({
               <Layers /> Layers
             </PopoverTrigger>
             <PopoverContent align="end" className="w-80 space-y-3">
-              <div className="space-y-2">
+              <div className={cn("space-y-2", anatomy && "hidden")}>
                 {layers.map((l) => (
                   <label key={l.id} className="flex items-start gap-2 text-sm">
                     <Switch
@@ -511,6 +584,59 @@ export function ImageViewer({
                 style={{ opacity }}
               />
             ))}
+            {anatomyMode &&
+              overlaysOn &&
+              annotations
+                .filter((a) => a.maskValue != null)
+                .map((a) => (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    key={a.key}
+                    src={`${overlayUrl(analysisId!, a.localizationId, plane, ownIndex, style)}&value=${a.maskValue}`}
+                    alt={a.label}
+                    draggable={false}
+                    className="absolute inset-0 h-full w-full"
+                    style={{ opacity }}
+                  />
+                ))}
+            {anatomyMarks.length > 0 && (
+              <svg className="pointer-events-none absolute inset-0 h-full w-full overflow-visible" viewBox={`0 0 ${display[1]} ${display[0]}`}>
+                {anatomyMarks.map(({ a, rect, outline }, i) => {
+                  const b = badges[i];
+                  const color = a.color ?? "#22d3ee";
+                  return (
+                    <g key={a.key} data-structure={a.label}>
+                      {outline && (
+                        <rect
+                          x={rect[0]}
+                          y={rect[1]}
+                          width={rect[2] - rect[0]}
+                          height={rect[3] - rect[1]}
+                          rx={2 / scale}
+                          fill="none"
+                          stroke={color}
+                          strokeWidth={(a.active ? 2.4 : 1.6) / scale}
+                        />
+                      )}
+                      <line x1={b.anchor[0]} y1={b.anchor[1]} x2={b.x + b.w / 2} y2={b.y < b.anchor[1] ? b.y + b.h : b.y} stroke={color} strokeWidth={1 / scale} />
+                      <rect
+                        x={b.x}
+                        y={b.y}
+                        width={b.w}
+                        height={b.h}
+                        rx={b.h / 2}
+                        fill="rgba(2,6,23,0.82)"
+                        stroke={color}
+                        strokeWidth={(a.active ? 1.8 : 1) / scale}
+                      />
+                      <text x={b.x + b.w / 2} y={b.y + b.h / 2} textAnchor="middle" dominantBaseline="central" fill="#fff" fontSize={b.fs} fontWeight={600}>
+                        {a.label}
+                      </text>
+                    </g>
+                  );
+                })}
+              </svg>
+            )}
             {overlaysOn && extraOverlay && (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={extraOverlay.url} alt={extraOverlay.label} draggable={false} className="absolute inset-0 h-full w-full" style={{ opacity }} />

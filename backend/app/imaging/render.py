@@ -96,6 +96,10 @@ def default_window(image: np.ndarray, modality: str, meta: dict | None = None) -
     nz = sample[sample > sample.min()] if modality == "MR" else sample
     if nz.size == 0:
         nz = sample
+    if modality == "PT":  # uptake images: window from zero uptake to the near-maximum of tissue with tracer
+        pos = sample[sample > 0]
+        hi = float(np.percentile(pos, 99.5)) if pos.size else float(sample.max())
+        return hi / 2, float(max(hi, 1e-6))
     lo, hi = np.percentile(nz, [0.5, 99.5])
     return float((lo + hi) / 2), float(max(hi - lo, 1e-6))
 

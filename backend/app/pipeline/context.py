@@ -40,6 +40,8 @@ class Context:
     study_id: str
     modality: str
     series: list[SeriesData]
+    body_part: str = ""
+    specimen: str = ""
     force: bool = False
     findings: list[Finding] = field(default_factory=list)
     localizations: list[Localization] = field(default_factory=list)
@@ -55,6 +57,9 @@ class Context:
     observations: list[str] = field(default_factory=list)
     positioning: list[tuple[str, str]] = field(default_factory=list)  # (rating, plain-language note)
     on_progress: Callable[[str], None] | None = None
+    # per-run intermediate results shared between findings (not stored)
+    cache: dict = field(default_factory=dict)
+    structures_note: str = ""  # why no anatomical structure could be outlined (Image Analysis)
     _n: dict[str, int] = field(default_factory=dict)
 
     def progress(self, stage: str) -> None:

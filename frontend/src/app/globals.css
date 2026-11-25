@@ -29,6 +29,7 @@
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar: var(--sidebar);
   --color-chart-5: var(--chart-5);
+  --color-chart-6: var(--chart-6);
   --color-chart-4: var(--chart-4);
   --color-chart-3: var(--chart-3);
   --color-chart-2: var(--chart-2);
@@ -59,38 +60,59 @@
 }
 
 :root {
-  --background: oklch(0.985 0.004 240);
-  --foreground: oklch(0.2 0.025 255);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.2 0.025 255);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.2 0.025 255);
-  --primary: oklch(0.5 0.115 215);
-  --primary-foreground: oklch(0.985 0.005 215);
-  --secondary: oklch(0.955 0.01 240);
-  --secondary-foreground: oklch(0.27 0.03 255);
-  --muted: oklch(0.955 0.008 240);
-  --muted-foreground: oklch(0.5 0.02 255);
-  --accent: oklch(0.94 0.025 210);
-  --accent-foreground: oklch(0.3 0.06 220);
+  --background: oklch(0.975 0.008 220);
+  --foreground: oklch(0.21 0.035 245);
+  --card: oklch(1 0 0 / 78%);
+  --card-foreground: oklch(0.21 0.035 245);
+  --popover: oklch(0.995 0.003 220);
+  --popover-foreground: oklch(0.21 0.035 245);
+  --primary: oklch(0.55 0.12 210);
+  --primary-foreground: oklch(0.985 0.005 210);
+  --secondary: oklch(0.95 0.015 220);
+  --secondary-foreground: oklch(0.27 0.04 245);
+  --muted: oklch(0.95 0.012 220);
+  --muted-foreground: oklch(0.5 0.03 245);
+  --accent: oklch(0.93 0.035 205);
+  --accent-foreground: oklch(0.3 0.07 215);
   --destructive: oklch(0.577 0.215 27);
-  --border: oklch(0.91 0.01 245);
-  --input: oklch(0.9 0.012 245);
-  --ring: oklch(0.6 0.11 215);
-  --chart-1: oklch(0.55 0.12 215);
-  --chart-2: oklch(0.6 0.13 165);
-  --chart-3: oklch(0.58 0.16 290);
-  --chart-4: oklch(0.72 0.15 75);
-  --chart-5: oklch(0.6 0.19 25);
-  --radius: 0.7rem;
-  --sidebar: oklch(0.975 0.006 240);
-  --sidebar-foreground: oklch(0.25 0.025 255);
-  --sidebar-primary: oklch(0.5 0.115 215);
+  --border: oklch(0.55 0.08 215 / 16%);
+  --input: oklch(0.55 0.08 215 / 22%);
+  --ring: oklch(0.6 0.12 210);
+  /* categorical chart hues, fixed order (validated: scripts/validate_palette.js, light surface) */
+  --chart-1: oklch(0.6 0.13 205);
+  --chart-2: oklch(0.55 0.19 295);
+  --chart-3: oklch(0.66 0.16 55);
+  --chart-4: oklch(0.52 0.16 250);
+  --chart-5: oklch(0.62 0.18 350);
+  --chart-6: oklch(0.62 0.02 245); /* neutral fold for "Other" / no finding: not a categorical slot */
+  /* Categorical identity hues for charts: 7 hues (no teal/cyan, which is the theme colour), chosen by an exhaustive
+     max-min search and checked with the dataviz validator on ALL pairs (any two can sit side by side in a donut):
+     light - normal-vision dE >= 17.9, CVD dE >= 7.9; dark - normal-vision dE >= 15.2, CVD dE >= 7.9 (the 6-8 floor
+     band, legal with secondary encoding: every swatch is labelled in the legend and slots 8-14 add a stripe texture).
+     Light and dark are separate steps of the same hue family, so an identity keeps its colour across themes. */
+  --cat-1: #f1176a; /* rose */
+  --cat-2: #86370c; /* burnt orange */
+  --cat-3: #ac8c0e; /* gold */
+  --cat-4: #18804d; /* green */
+  --cat-5: #1091c9; /* blue */
+  --cat-6: #3f09e2; /* indigo */
+  --cat-7: #8c0779; /* magenta */
+  --cat-stripe: rgb(255 255 255 / 62%); /* texture lines over a hue (slots 8-14) */
+  /* Total Studies (assessment) palette, its own 4 hues: validated on all pairs (light CVD dE >= 14.8, normal >= 24.9) */
+  --as-abnormal: #950e4f;
+  --as-normal: #298c01;
+  --as-description: #239ad3;
+  --as-indeterminate: #8a07f0;
+  --as-neutral: oklch(0.62 0.02 245); /* not analysed yet / folded "Other": deliberately not a hue */
+  --radius: 0.8rem;
+  --sidebar: oklch(0.99 0.004 220 / 72%);
+  --sidebar-foreground: oklch(0.25 0.035 245);
+  --sidebar-primary: oklch(0.55 0.12 210);
   --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.935 0.02 220);
-  --sidebar-accent-foreground: oklch(0.28 0.05 225);
-  --sidebar-border: oklch(0.91 0.01 245);
-  --sidebar-ring: oklch(0.6 0.11 215);
+  --sidebar-accent: oklch(0.6 0.12 205 / 12%);
+  --sidebar-accent-foreground: oklch(0.3 0.08 215);
+  --sidebar-border: oklch(0.55 0.08 215 / 14%);
+  --sidebar-ring: oklch(0.6 0.12 210);
   /* evidence categories */
   --ev-image: oklch(0.55 0.13 225);
   --ev-literature: oklch(0.52 0.17 290);
@@ -103,50 +125,93 @@
   --st-rejected: oklch(0.55 0.19 20);
   --st-urgent: oklch(0.56 0.22 25);
   --viewer: oklch(0.13 0.01 250);
+  /* ambient background */
+  --glow-a: oklch(0.8 0.1 200 / 30%);
+  --glow-b: oklch(0.75 0.1 220 / 22%);
+  --wave: oklch(0.6 0.12 205 / 22%);
+  --card-glow: oklch(0.6 0.12 205 / 0%);
+  /* depth system (3D surfaces): elevation shadows, bevel edge light, top sheen, pressed and recessed wells */
+  --elev-1: 0 1px 2px oklch(0.3 0.05 240 / 10%), 0 3px 8px -3px oklch(0.3 0.05 240 / 14%);
+  --elev-2: 0 1px 2px oklch(0.3 0.05 240 / 8%), 0 10px 24px -12px oklch(0.3 0.06 240 / 26%), 0 26px 52px -30px oklch(0.35 0.08 225 / 30%);
+  --elev-3: 0 2px 4px oklch(0.3 0.05 240 / 10%), 0 24px 60px -18px oklch(0.25 0.07 235 / 42%);
+  --bevel: inset 0 1px 0 oklch(1 0 0 / 85%), inset 0 -1px 0 oklch(0.4 0.05 240 / 7%);
+  --sheen: linear-gradient(180deg, oklch(1 0 0 / 60%), oklch(1 0 0 / 0%) 46%);
+  --press: inset 0 2px 4px oklch(0.3 0.05 240 / 16%);
+  --well: inset 0 1px 3px oklch(0.3 0.05 240 / 12%);
+  --extrude: oklch(0.42 0.1 215);
 }
 
 .dark {
-  --background: oklch(0.155 0.014 255);
-  --foreground: oklch(0.95 0.008 240);
-  --card: oklch(0.195 0.016 255);
-  --card-foreground: oklch(0.95 0.008 240);
-  --popover: oklch(0.21 0.018 255);
-  --popover-foreground: oklch(0.95 0.008 240);
-  --primary: oklch(0.74 0.12 205);
-  --primary-foreground: oklch(0.17 0.03 230);
-  --secondary: oklch(0.25 0.018 255);
-  --secondary-foreground: oklch(0.93 0.01 240);
-  --muted: oklch(0.24 0.016 255);
-  --muted-foreground: oklch(0.7 0.02 245);
-  --accent: oklch(0.28 0.035 225);
-  --accent-foreground: oklch(0.93 0.02 210);
+  --background: oklch(0.135 0.028 248);
+  --foreground: oklch(0.95 0.012 220);
+  --card: oklch(0.2 0.035 240 / 58%);
+  --card-foreground: oklch(0.95 0.012 220);
+  --popover: oklch(0.19 0.035 242);
+  --popover-foreground: oklch(0.95 0.012 220);
+  --primary: oklch(0.83 0.13 198);
+  --primary-foreground: oklch(0.16 0.04 240);
+  --secondary: oklch(0.26 0.04 236 / 70%);
+  --secondary-foreground: oklch(0.93 0.015 215);
+  --muted: oklch(0.25 0.035 238 / 65%);
+  --muted-foreground: oklch(0.72 0.03 230);
+  --accent: oklch(0.32 0.07 210 / 55%);
+  --accent-foreground: oklch(0.92 0.06 200);
   --destructive: oklch(0.68 0.19 22);
-  --border: oklch(1 0 0 / 9%);
-  --input: oklch(1 0 0 / 14%);
-  --ring: oklch(0.65 0.11 205);
-  --chart-1: oklch(0.74 0.12 205);
-  --chart-2: oklch(0.72 0.13 165);
-  --chart-3: oklch(0.7 0.15 290);
-  --chart-4: oklch(0.8 0.14 80);
-  --chart-5: oklch(0.7 0.17 25);
-  --sidebar: oklch(0.17 0.015 255);
-  --sidebar-foreground: oklch(0.92 0.01 240);
-  --sidebar-primary: oklch(0.74 0.12 205);
-  --sidebar-primary-foreground: oklch(0.17 0.03 230);
-  --sidebar-accent: oklch(0.25 0.03 230);
-  --sidebar-accent-foreground: oklch(0.95 0.01 210);
-  --sidebar-border: oklch(1 0 0 / 8%);
-  --sidebar-ring: oklch(0.65 0.11 205);
-  --ev-image: oklch(0.75 0.12 220);
+  --border: oklch(0.82 0.11 200 / 13%);
+  --input: oklch(0.82 0.11 200 / 18%);
+  --ring: oklch(0.8 0.13 198);
+  /* categorical chart hues, fixed order (validated against the dark card surface) */
+  --chart-1: oklch(0.665 0.12 198);
+  --chart-2: oklch(0.62 0.2 295);
+  --chart-3: oklch(0.665 0.15 62);
+  --chart-4: oklch(0.58 0.17 250);
+  --chart-5: oklch(0.66 0.17 350);
+  --chart-6: oklch(0.6 0.02 240); /* neutral fold for "Other" / no finding: not a categorical slot */
+  /* same hue families, dark steps (validated against the dark card surface #16202e) */
+  --cat-1: #ef1369;
+  --cat-2: #b24a0f;
+  --cat-3: #a98904;
+  --cat-4: #107b49;
+  --cat-5: #077fb2;
+  --cat-6: #6065fc;
+  --cat-7: #e608cb;
+  --cat-stripe: rgb(10 16 26 / 58%);
+  /* dark: all pairs CVD dE >= 13.0, normal >= 25.0 */
+  --as-abnormal: #f81a86;
+  --as-normal: #287c0c;
+  --as-description: #1e97d0;
+  --as-indeterminate: #9525fd;
+  --as-neutral: oklch(0.6 0.02 240);
+  --sidebar: oklch(0.15 0.03 245 / 70%);
+  --sidebar-foreground: oklch(0.9 0.015 220);
+  --sidebar-primary: oklch(0.83 0.13 198);
+  --sidebar-primary-foreground: oklch(0.16 0.04 240);
+  --sidebar-accent: oklch(0.8 0.13 198 / 11%);
+  --sidebar-accent-foreground: oklch(0.95 0.03 200);
+  --sidebar-border: oklch(0.82 0.11 200 / 11%);
+  --sidebar-ring: oklch(0.8 0.13 198);
+  --ev-image: oklch(0.78 0.12 215);
   --ev-literature: oklch(0.75 0.13 295);
   --ev-guideline: oklch(0.76 0.13 160);
   --ev-unverified: oklch(0.8 0.14 75);
   --st-suspected: oklch(0.78 0.15 60);
-  --st-indeterminate: oklch(0.72 0.04 255);
-  --st-confirmed: oklch(0.76 0.14 155);
+  --st-indeterminate: oklch(0.72 0.04 245);
+  --st-confirmed: oklch(0.78 0.14 160);
   --st-rejected: oklch(0.72 0.17 20);
   --st-urgent: oklch(0.7 0.2 25);
-  --viewer: oklch(0.1 0.008 250);
+  --viewer: oklch(0.09 0.01 250);
+  --glow-a: oklch(0.7 0.13 195 / 20%);
+  --glow-b: oklch(0.55 0.12 225 / 18%);
+  --wave: oklch(0.82 0.13 195 / 30%);
+  --card-glow: oklch(0.83 0.13 198 / 9%);
+  --elev-1: 0 1px 2px rgb(0 0 0 / 40%), 0 3px 10px -3px rgb(0 0 0 / 45%);
+  --elev-2: 0 1px 2px rgb(0 0 0 / 35%), 0 14px 30px -14px rgb(0 0 0 / 70%), 0 30px 64px -38px oklch(0.7 0.13 198 / 28%);
+  --elev-3: 0 2px 6px rgb(0 0 0 / 50%), 0 30px 80px -20px rgb(0 0 0 / 80%), 0 0 0 1px oklch(0.82 0.11 200 / 10%);
+  --bevel: inset 0 1px 0 oklch(0.95 0.05 200 / 10%), inset 0 -1px 0 rgb(0 0 0 / 38%);
+  --sheen: linear-gradient(180deg, oklch(0.9 0.08 200 / 7%), oklch(0.9 0.08 200 / 0%) 48%);
+  --press: inset 0 2px 5px rgb(0 0 0 / 45%);
+  --well: inset 0 2px 4px rgb(0 0 0 / 38%);
+  --extrude: oklch(0.45 0.09 205);
 }
 
 @layer base {
@@ -159,12 +224,181 @@
   html {
     @apply font-sans;
   }
+  /* Pointer feedback: every interactive element shows the hand cursor (zero specificity, so a component's own
+     cursor utility - e.g. the image viewer's grab / window cursors - still wins); disabled controls show
+     not-allowed and lose the hover lift. */
+  :where(
+      a[href],
+      button,
+      summary,
+      select,
+      [role="button"],
+      [role="link"],
+      [role="tab"],
+      [role="option"],
+      [role="menuitem"],
+      [role="menuitemcheckbox"],
+      [role="menuitemradio"],
+      [role="switch"],
+      [role="checkbox"],
+      [role="radio"],
+      [role="combobox"],
+      input:is([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="color"], [type="submit"], [type="button"]),
+      label:has(input:is([type="checkbox"], [type="radio"]), [role="switch"], [role="checkbox"])
+    ):not(:disabled, [aria-disabled="true"], [data-disabled]) {
+    cursor: pointer;
+  }
+  :where(button, select, input, textarea, [role="button"], [role="tab"], [role="option"], [role="menuitem"], [role="switch"], [role="checkbox"], [role="combobox"]):is(:disabled, [aria-disabled="true"], [data-disabled]) {
+    cursor: not-allowed;
+    translate: none !important; /* beats the utility-layer hover lift */
+  }
+  /* Ambient backdrop: soft radial light and flowing waves, fixed behind all content. It is purely decorative
+     (pointer-events: none, below every layer) and never overlays or filters medical images. */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(60rem 36rem at 88% -8%, var(--glow-a), transparent 65%),
+      radial-gradient(48rem 30rem at -6% 108%, var(--glow-b), transparent 62%),
+      radial-gradient(30rem 22rem at 55% 112%, var(--glow-a), transparent 70%);
+  }
+  body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    opacity: 0.9;
+    background-color: var(--wave);
+    -webkit-mask: var(--waves) no-repeat center / cover;
+    mask: var(--waves) no-repeat center / cover;
+  }
+  :root {
+    --waves: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 900' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='%23000' stroke-linecap='round'%3E%3Cpath d='M-40 170 C 260 60 520 250 820 150 S 1300 40 1500 120' stroke-width='1.6' opacity='.55'/%3E%3Cpath d='M-40 205 C 280 100 540 280 840 185 S 1310 80 1500 160' stroke-width='1' opacity='.35'/%3E%3Cpath d='M-40 760 C 240 650 520 860 860 740 S 1290 620 1500 700' stroke-width='1.8' opacity='.6'/%3E%3Cpath d='M-40 800 C 260 700 560 890 880 785 S 1300 680 1500 745' stroke-width='1' opacity='.35'/%3E%3Cpath d='M-40 835 C 300 745 600 905 900 825 S 1320 735 1500 790' stroke-width='.7' opacity='.25'/%3E%3C/g%3E%3C/svg%3E");
+  }
 }
 @layer components {
+  /* glass surface used by cards, the header and the sidebar */
+  .mv-glass { @apply bg-card backdrop-blur-xl; }
+  /* 3D surface: a layered card lit from above (sheen + bevel edge) floating on a soft multi-layer shadow */
+  .mv-surface {
+    background-image: var(--sheen);
+    --tw-shadow: var(--bevel), var(--elev-2);
+    box-shadow: var(--bevel), var(--elev-2);
+  }
+  /* raised control (outline / secondary buttons, segmented toggles): presses in when active */
+  .mv-raised {
+    background-image: var(--sheen);
+    --tw-shadow: var(--bevel), var(--elev-1);
+    box-shadow: var(--bevel), var(--elev-1);
+  }
+  .mv-raised:active:not(:disabled) { --tw-shadow: var(--press);
+    box-shadow: var(--press); }
+  /* primary action: lit gel surface with a coloured cast shadow */
+  .mv-cta {
+    background-image: linear-gradient(180deg, oklch(1 0 0 / 22%), oklch(1 0 0 / 0%) 55%);
+    --tw-shadow: inset 0 1px 0 oklch(1 0 0 / 35%), inset 0 -1px 0 oklch(0 0 0 / 18%), 0 1px 2px oklch(0 0 0 / 18%),
+      0 8px 18px -9px color-mix(in oklch, var(--primary) 70%, transparent);
+    box-shadow: inset 0 1px 0 oklch(1 0 0 / 35%), inset 0 -1px 0 oklch(0 0 0 / 18%), 0 1px 2px oklch(0 0 0 / 18%),
+      0 8px 18px -9px color-mix(in oklch, var(--primary) 70%, transparent);
+  }
+  .mv-cta:active:not(:disabled) { --tw-shadow: inset 0 2px 4px oklch(0 0 0 / 25%);
+    box-shadow: inset 0 2px 4px oklch(0 0 0 / 25%); }
+  /* recessed field (inputs, selects, text areas) */
+  .mv-well { --tw-shadow: var(--well);
+    box-shadow: var(--well); }
+  /* extruded icon badge: a lit glass tile standing on a darker base edge */
+  .mv-orb {
+    background-image: radial-gradient(120% 90% at 30% 15%, oklch(1 0 0 / 38%), oklch(1 0 0 / 0%) 55%), var(--sheen);
+    --tw-shadow: inset 0 1px 0 oklch(1 0 0 / 40%), 0 3px 0 -0.5px var(--extrude), 0 10px 22px -10px color-mix(in oklch, var(--primary) 70%, transparent);
+    box-shadow: inset 0 1px 0 oklch(1 0 0 / 40%), 0 3px 0 -0.5px var(--extrude), 0 10px 22px -10px color-mix(in oklch, var(--primary) 70%, transparent);
+  }
+  /* pointer-driven tilt (components/medvision/tilt.tsx sets --rx/--ry) */
+  .mv-tilt {
+    transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateZ(0);
+    transform-style: preserve-3d;
+    transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+    will-change: transform;
+  }
+  .mv-float { animation: mv-float 7s ease-in-out infinite; }
+  /* scan plane sweeping through the sign-in hologram (auth-art.tsx) */
+  .mv-scan { animation: mv-scan 5.5s ease-in-out infinite; }
+  /* frosted glass panel with a lit gradient rim (sign-in and registration cards) */
+  .mv-glass {
+    border: 1px solid transparent;
+    background:
+      linear-gradient(color-mix(in oklch, var(--card) 80%, transparent), color-mix(in oklch, var(--card) 80%, transparent)) padding-box,
+      linear-gradient(145deg, color-mix(in oklch, var(--primary) 60%, transparent), transparent 38%, transparent 62%, color-mix(in oklch, var(--primary) 32%, transparent)) border-box;
+    backdrop-filter: blur(18px) saturate(140%);
+    --tw-shadow: var(--bevel), var(--elev-3), 0 30px 80px -40px color-mix(in oklch, var(--primary) 55%, transparent);
+    box-shadow: var(--bevel), var(--elev-3), 0 30px 80px -40px color-mix(in oklch, var(--primary) 55%, transparent);
+  }
+  /* luminous edge for highlighted, interactive cards (stat tiles, quick actions) */
+  .mv-glow {
+    @apply transition-[box-shadow,border-color,transform] duration-200;
+    --tw-shadow: var(--bevel), 0 0 0 1px var(--card-glow), var(--elev-2);
+    box-shadow: var(--bevel), 0 0 0 1px var(--card-glow), var(--elev-2);
+  }
+  .mv-glow:hover {
+    transform: translateY(-3px);
+    --tw-shadow: var(--bevel), 0 0 0 1px color-mix(in oklch, var(--primary) 35%, transparent), var(--elev-3),
+      0 18px 40px -18px color-mix(in oklch, var(--primary) 40%, transparent);
+    box-shadow: var(--bevel), 0 0 0 1px color-mix(in oklch, var(--primary) 35%, transparent), var(--elev-3),
+      0 18px 40px -18px color-mix(in oklch, var(--primary) 40%, transparent);
+  }
+  .mv-tagline {
+    background: linear-gradient(90deg, var(--foreground) 0%, var(--primary) 55%, var(--foreground) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
   .prose-mv h2 { @apply mt-4 mb-1.5 text-sm font-semibold tracking-tight text-foreground; }
   .prose-mv h3 { @apply mt-3 mb-1 text-sm font-semibold text-foreground; }
   .prose-mv p { @apply my-1.5 leading-relaxed; }
   .prose-mv ul { @apply my-1.5 list-disc space-y-1 pl-5; }
   .prose-mv ol { @apply my-1.5 list-decimal space-y-1 pl-5; }
   .prose-mv strong { @apply font-semibold text-foreground; }
+}
+
+/* dashboard stat tiles (see tileSpans in the dashboard page) */
+.mv-tile {
+  grid-column: span var(--span-xs) / span var(--span-xs);
+  padding-inline: 0.375rem; /* the horizontal gap: 59 column gaps would make the grid far wider than the page */
+}
+@media (width >= 40rem) {
+  .mv-tile {
+    grid-column: span var(--span-sm) / span var(--span-sm);
+  }
+}
+@media (width >= 80rem) {
+  .mv-tile {
+    grid-column: span var(--span-xl) / span var(--span-xl);
+  }
+}
+
+/* donut depth: the ring floats slightly above the card. The ring's SVG is rotated -90deg, so a shadow cast
+   downwards on screen is an offset along local -x. */
+.mv-ring-shadow {
+  filter: drop-shadow(-3px 0 4px rgb(0 0 0 / 0.22));
+}
+.dark .mv-ring-shadow {
+  filter: drop-shadow(-3px 0 5px rgb(0 0 0 / 0.5));
+}
+
+@keyframes mv-scan {
+  0%, 100% { transform: translateY(0); opacity: 0.2; }
+  15%, 85% { opacity: 1; }
+  50% { transform: translateY(150px); }
+}
+@keyframes mv-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+/* depth stays, motion goes: no tilt, lift or floating for users who ask for reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .mv-tilt, .mv-glow, .mv-glow:hover { transform: none !important; transition: none !important; }
+  .mv-float, .mv-scan { animation: none !important; }
 }

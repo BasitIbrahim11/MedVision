@@ -61,6 +61,7 @@ def _insert(study: dict, owner_id: str, result: dict, status: str = "completed")
 def _result(study: dict, findings: list, abnormalities=(), localizations=()) -> dict:
     return {
         "pipeline_version": "test",
+        "route": study["modality"],  # radiology studies route by modality (pipeline.routing)
         "modality": {
             "resolved": "CXR",
             "source": "user",

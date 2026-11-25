@@ -27,7 +27,9 @@ PROMPT = (
 DIAGNOSTIC = re.compile(
     r"\b(normal|abnormal\w*|diagnos\w*|disease|patholog\w*|lesion\w*|tumou?r\w*|mass(es)?|cancer\w*|malignan\w*|"
     r"benign|nodule\w*|pneumon\w*|infect\w*|fractur\w*|effusion\w*|opacit\w*|consolidat\w*|haemorrh\w*|hemorrh\w*|"
-    r"bleed\w*|suggest\w*|consistent with|indicat\w*|suspicio\w*|concern\w*|cyst\w*|stone\w*|inflamm\w*)\b",
+    r"bleed\w*|suggest\w*|consistent with|indicat\w*|suspicio\w*|concern\w*|cyst\w*|stone\w*|inflamm\w*|"
+    r"parasit\w*|malaria\w*|polyp\w*|carcinom\w*|melanom\w*|neovascular\w*|drusen|oedema|edema|colitis|"
+    r"oesophagitis|esophagitis|leuk(a)?emi\w*)\b",
     re.I,
 )
 
@@ -56,8 +58,9 @@ def describe_image(analysis_id: str) -> None:
             return
         study = db.get(Study, a.study_id)
         try:
+            region = f" The uploader states the body region is: {study.body_part}." if study.body_part else ""
             res = client.chat(
-                [{"role": "user", "content": PROMPT}],
+                [{"role": "user", "content": PROMPT + region}],
                 max_tokens=220,
                 temperature=0.1,
                 images=[_image_png(study)],

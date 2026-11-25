@@ -1,23 +1,24 @@
 "use client";
 
-import { Sparkles, Stethoscope } from "lucide-react";
+import { ClipboardList, Sparkles, Stethoscope } from "lucide-react";
+import { BatchPanel } from "@/components/medvision/batch-panel";
+import { SectionHistory } from "@/components/medvision/section-history";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Suspense, useState } from "react";
+import { Suspense, useReducer, useState } from "react";
 import { toast } from "sonner";
 import {
   DetailToggle,
   EmptyState,
-  fmtDate,
-  JobStatus,
   Notice,
   PageHeader,
   Pill,
 } from "@/components/medvision/primitives";
-import { usePreferredDetail } from "@/components/medvision/providers";
+import { useCan, usePreferredDetail } from "@/components/medvision/providers";
 import {
   AnalysisProgress,
   StudyPicker,
+  useFreshWorkspace,
   useSelectedStudy,
   useStudyAnalysis,
 } from "@/components/medvision/study-picker";
@@ -32,7 +33,6 @@ import {
 } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { api } from "@/lib/api";
-import { useApi } from "@/lib/hooks";
 import type { Analysis, Detail, Finding, TreatmentBrief } from "@/lib/types";
 
 /** Same eligibility rule as the backend (services/treatment.positive_findings). */
@@ -62,10 +62,9 @@ function Treatment() {
   const [chosen, setDetail] = useState<Detail | null>(null);
   const detail = chosen ?? preferred;
   const [busy, setBusy] = useState(false);
+  const can = useCan();
   const [context, setContext] = useState("");
-  const { data: briefs } = useApi<TreatmentBrief[]>(
-    studyId ? `/treatment?study_id=${studyId}` : "/treatment",
-  );
+  const [historyKey, refreshHistory] = useReducer((n: number) => n + 1, 0);
   const findings = eligible(analysis);
   const category = analysis?.result?.assessment?.category;
 
@@ -85,7 +84,8 @@ function Treatment() {
       router.push(`/treatment/${b.id}`);
     } catch (e) {
       toast.error((e as Error).message);
-      setBusy(false);
+    } finally {
+      setBusy(false); // the page stays mounted in the background after navigating: never leave it loading
     }
   }
 
@@ -95,6 +95,23 @@ function Treatment() {
         icon={Stethoscope}
         title="Treatment & Clinical Management"
         description="Evidence-based management information for the conditions supported by a selected image: established treatments, the role of common medicines, procedures, follow-up and when to seek urgent care."
+        actions={
+          <>
+            {can("treatment.create") && (
+              <BatchPanel
+                kind="treatment"
+                label="Generate All Treatment Summaries"
+                description={`Each selected study gets its own treatment and clinical management summary at the chosen depth for the positive findings of its current analysis, with guideline evidence. Studies are analysed first when needed. A study without a positive finding gets the stored "no abnormality" or "inconclusive" summary (no condition is invented); studies without a validated diagnostic model are skipped; a completed summary of the current analysis at the same depth is reused.`}
+                detail={detail}
+                review={(it) => (it.treatment_id ? `/treatment/${it.treatment_id}` : null)}
+                onProgress={refreshHistory}
+              />
+            )}
+            <Button variant="outline" render={<Link href="/treatment/summaries" />}>
+              <ClipboardList /> All Treatment and Clinical Management
+            </Button>
+          </>
+        }
       />
       <div className="grid gap-4 lg:grid-cols-[440px_minmax(0,1fr)]">
         <div className="min-w-0 space-y-4">
@@ -162,7 +179,7 @@ function Treatment() {
                   <DetailToggle value={detail} onChange={setDetail} />
                   <Button
                     className="w-full"
-                    disabled={busy}
+                    disabled={busy || !can("treatment.create")}
                     onClick={() => void create()}
                   >
                     <Sparkles />{" "}
@@ -174,39 +191,6 @@ function Treatment() {
                     individual patient need a qualified clinician.
                   </p>
                 </>
-              )}
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-sm">
-                {studyId
-                  ? "Management summaries for this study"
-                  : "All management summaries"}
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-1">
-              {!briefs?.length ? (
-                <EmptyState
-                  icon={Stethoscope}
-                  title="No management summaries yet"
-                />
-              ) : (
-                briefs.map((b) => (
-                  <Link
-                    key={b.id}
-                    href={`/treatment/${b.id}`}
-                    className="flex items-center gap-3 rounded-lg px-2 py-2 text-sm hover:bg-muted"
-                  >
-                    <span className="min-w-0 flex-1 truncate">
-                      {b.condition}
-                    </span>
-                    <span className="hidden text-xs text-muted-foreground sm:block">
-                      {fmtDate(b.created_at)}
-                    </span>
-                    <JobStatus status={b.status} />
-                  </Link>
-                ))
               )}
             </CardContent>
           </Card>
@@ -226,14 +210,20 @@ function Treatment() {
           )}
         </div>
       </div>
+      <SectionHistory section="treatment" refreshKey={historyKey} studyId={studyId || undefined} />
     </>
   );
+}
+
+function FreshTreatment() {
+  const epoch = useFreshWorkspace(["study"]);
+  return <Treatment key={epoch} />;
 }
 
 export default function TreatmentPage() {
   return (
     <Suspense>
-      <Treatment />
+      <FreshTreatment />
     </Suspense>
   );
 }

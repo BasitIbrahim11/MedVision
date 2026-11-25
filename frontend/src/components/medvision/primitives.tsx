@@ -1,7 +1,10 @@
 "use client";
 
-import { CircleCheck, CircleExclamationPoint, CircleX, LoaderCircle, Siren } from "lucide-react";
+import { ArrowLeft, CircleCheck, CircleExclamationPoint, CircleX, Download, LoaderCircle, Siren } from "lucide-react";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { modalityName } from "@/lib/modalities";
 import type { Detail, EvidenceKind, Finding, Review, Strength } from "@/lib/types";
 
 export function PageHeader({
@@ -9,23 +12,36 @@ export function PageHeader({
   description,
   actions,
   icon: Icon,
+  back,
 }: {
   title: string;
   description?: React.ReactNode;
   actions?: React.ReactNode;
   icon?: React.ComponentType<{ className?: string }>;
+  /** secondary / detail pages: the parent page the Back arrow returns to */
+  back?: { href: string; label: string };
 }) {
   return (
     <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-      <div className="flex items-start gap-3">
+      <div className="flex min-w-0 items-start gap-3.5">
+        {back && (
+          <Link
+            href={back.href}
+            aria-label={`Back to ${back.label}`}
+            title={`Back to ${back.label}`}
+            className="mv-raised mt-1.5 grid size-9 shrink-0 place-items-center rounded-xl border border-border bg-card text-muted-foreground backdrop-blur transition-colors hover:border-primary/40 hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          >
+            <ArrowLeft className="size-4.5" />
+          </Link>
+        )}
         {Icon && (
-          <span className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-lg bg-accent text-accent-foreground">
-            <Icon className="size-4.5" />
+          <span className="mv-orb mt-0.5 grid size-11 shrink-0 place-items-center rounded-xl bg-accent text-primary ring-1 ring-primary/25">
+            <Icon className="size-5" />
           </span>
         )}
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
-          {description && <p className="mt-0.5 max-w-3xl text-sm text-muted-foreground">{description}</p>}
+        <div className="min-w-0">
+          <h1 className="text-[22px] font-semibold tracking-tight">{title}</h1>
+          {description && <div className="mt-0.5 max-w-3xl text-sm text-muted-foreground">{description}</div>}
         </div>
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
@@ -127,7 +143,11 @@ export function JobStatus({ status, progress }: { status: string; progress?: str
 }
 
 export function ModalityBadge({ code }: { code: string }) {
-  return <Pill className="border-primary/30 bg-primary/8 font-mono text-primary">{code}</Pill>;
+  return (
+    <Pill className="border-primary/30 bg-primary/8 font-mono text-primary" title={modalityName(code)}>
+      {code}
+    </Pill>
+  );
 }
 
 export function EmptyState({
@@ -153,14 +173,17 @@ export function Segmented<T extends string>({
   onChange,
   options,
   size = "sm",
+  label,
 }: {
   value: T;
   onChange: (v: T) => void;
   options: { value: T; label: string }[];
   size?: "sm" | "xs";
+  /** accessible name of the group */
+  label?: string;
 }) {
   return (
-    <div role="radiogroup" className="inline-flex rounded-lg bg-muted p-0.5">
+    <div role="radiogroup" aria-label={label} className="mv-well inline-flex shrink-0 rounded-lg bg-muted p-0.5">
       {options.map((o) => (
         <button
           key={o.value}
@@ -171,7 +194,7 @@ export function Segmented<T extends string>({
           className={cn(
             "rounded-md font-medium transition-colors",
             size === "sm" ? "px-2.5 py-1 text-xs" : "px-2 py-0.5 text-[11px]",
-            value === o.value ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
+            value === o.value ? "bg-background bg-(image:--sheen) text-foreground shadow-(--elev-1)" : "text-muted-foreground hover:text-foreground",
           )}
         >
           {o.label}
@@ -214,7 +237,7 @@ export function Notice({
   const Icon = tone === "danger" ? Siren : CircleExclamationPoint;
   const iconStyle = { info: "text-ev-image", warn: "text-st-suspected", danger: "text-st-urgent" }[tone];
   return (
-    <div className={cn("flex gap-2.5 rounded-lg border px-3 py-2.5 text-sm", style, className)}>
+    <div className={cn("flex gap-2.5 rounded-xl border bg-(image:--sheen) px-3 py-2.5 text-sm shadow-(--bevel)", style, className)}>
       <Icon className={cn("mt-0.5 size-4 shrink-0", iconStyle)} />
       <div className="min-w-0 space-y-0.5">
         {title && <p className="font-medium">{title}</p>}
@@ -243,4 +266,45 @@ export function ScoreBar({ score, threshold }: { score?: number | null; threshol
 export function fmtDate(iso?: string | null) {
   if (!iso) return "";
   return new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+}
+
+/** PDF / DOCX download links for a stored document (no regeneration). */
+export function ExportButtons({ base, compact = false }: { base: string; compact?: boolean }) {
+  return (
+    <>
+      {(["pdf", "docx"] as const).map((f) =>
+        compact ? (
+          <Button
+            key={f}
+            size="icon-sm"
+            variant="ghost"
+            aria-label={`Download ${f.toUpperCase()}`}
+            title={`Download ${f.toUpperCase()}`}
+            render={<a href={`${base}/export?format=${f}`} download />}
+          >
+            <span className="text-[9.5px] font-semibold tracking-wide">{f.toUpperCase()}</span>
+          </Button>
+        ) : (
+          <Button key={f} variant="outline" render={<a href={`${base}/export?format=${f}`} download />}>
+            <Download /> {f.toUpperCase()}
+          </Button>
+        ),
+      )}
+    </>
+  );
+}
+
+const DETAIL_LABEL: Record<string, string> = { short: "Short", balanced: "Balanced", detailed: "Detailed" };
+export function DetailBadge({ detail }: { detail: string }) {
+  return <Pill className="border-primary/25 text-foreground/80">{DETAIL_LABEL[detail] ?? detail}</Pill>;
+}
+
+const ROLE_STYLE: Record<string, string> = {
+  admin: "border-primary/40 bg-primary/10 text-primary",
+  manager: "border-chart-2/40 text-chart-2",
+  standard: "border-border text-foreground/80",
+  readonly: "border-border text-muted-foreground",
+};
+export function RoleBadge({ role, label }: { role: string; label: string }) {
+  return <Pill className={ROLE_STYLE[role] ?? ROLE_STYLE.standard}>{label}</Pill>;
 }

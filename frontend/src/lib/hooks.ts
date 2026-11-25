@@ -55,3 +55,34 @@ export function usePolling<T extends { status: string }>(path: string | null, in
 
   return { data, error, loading, reload, active: !!data && ACTIVE.has(data.status) };
 }
+
+/**
+ * State remembered per viewer in localStorage (filters, sort order, view mode), so returning to a page restores it.
+ * The saved value is applied after hydration; storage failures fall back to the initial value.
+ */
+export function usePersistentState<T extends object>(key: string, initial: T): [T, (patch: Partial<T>) => void] {
+  const [state, setState] = useState<T>(initial);
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(key);
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- restore the viewer's saved state after hydration
+      if (saved) setState((s) => ({ ...s, ...JSON.parse(saved) }));
+    } catch {
+      /* storage unavailable: defaults */
+    }
+  }, [key]);
+  const update = useCallback(
+    (patch: Partial<T>) =>
+      setState((cur) => {
+        const next = { ...cur, ...patch };
+        try {
+          localStorage.setItem(key, JSON.stringify(next));
+        } catch {
+          /* not persisted */
+        }
+        return next;
+      }),
+    [key],
+  );
+  return [state, update];
+}

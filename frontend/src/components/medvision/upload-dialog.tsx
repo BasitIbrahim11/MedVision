@@ -1,6 +1,6 @@
 "use client";
 
-import { FileUp, Upload } from "lucide-react";
+import { CircleCheck, FileUp, LoaderCircle, Upload } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -18,23 +18,38 @@ import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { Textarea } from "@/components/ui/textarea";
 import { uploadWithProgress } from "@/lib/api";
-import { MODALITIES, SUPPORTED } from "@/lib/modalities";
+import { RADIOGRAPH_CODES, SPECIMEN_MODALITIES, SUPPORT_SCOPE, SUPPORTED } from "@/lib/modalities";
 import type { Study } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { NativeSelect } from "./native-select";
+import { BodyPartPicker } from "./body-part-picker";
+import { ModalityOptions, NativeSelect, SpecimenOptions } from "./native-select";
 import { Notice } from "./primitives";
 
 const ACCEPT = ".dcm,.dicom,.zip,.nii,.gz,.png,.jpg,.jpeg,.tif,.tiff,.bmp";
 
+type Phase = { kind: "idle" } | { kind: "uploading"; pct: number } | { kind: "processing" } | { kind: "error"; message: string };
+
+/**
+ * Upload one study. The user stays where they are (Image Library, Dashboard): on success the dialog closes, the
+ * caller refreshes its list and the new study is announced; nothing navigates away.
+ */
 export function UploadDialog({ onUploaded }: { onUploaded: (s: Study) => void }) {
   const [open, setOpen] = useState(false);
   const [files, setFiles] = useState<File[]>([]);
-  const [progress, setProgress] = useState<number | null>(null);
+  const [phase, setPhase] = useState<Phase>({ kind: "idle" });
   const [drag, setDrag] = useState(false);
   const [modality, setModality] = useState("");
   const input = useRef<HTMLInputElement>(null);
+  const busy = phase.kind === "uploading" || phase.kind === "processing";
+  const radiograph = RADIOGRAPH_CODES.has(modality);
 
   const total = files.reduce((s, f) => s + f.size, 0);
+
+  function reset() {
+    setFiles([]);
+    setModality("");
+    setPhase({ kind: "idle" });
+  }
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -42,23 +57,26 @@ export function UploadDialog({ onUploaded }: { onUploaded: (s: Study) => void })
     const form = new FormData(e.currentTarget);
     form.delete("files");
     files.forEach((f) => form.append("files", f, f.name));
-    setProgress(0);
+    setPhase({ kind: "uploading", pct: 0 });
     try {
-      const study = await uploadWithProgress<Study>("/studies", form, setProgress);
-      toast.success(`Uploaded ${study.title} (${study.modality}, ${study.series.length} series)`);
+      const study = await uploadWithProgress<Study>("/studies", form, (pct) =>
+        setPhase(pct < 100 ? { kind: "uploading", pct } : { kind: "processing" }),
+      );
+      toast.success(`${study.title} added to the Image Library`, {
+        description: `${study.modality} · ${study.series.length} series · ready to analyse`,
+      });
       study.warnings?.forEach((w) => toast.warning(w));
       onUploaded(study);
       setOpen(false);
-      setFiles([]);
+      reset();
     } catch (err) {
-      toast.error((err as Error).message);
-    } finally {
-      setProgress(null);
+      setPhase({ kind: "error", message: (err as Error).message });
+      toast.error("Upload failed", { description: (err as Error).message });
     }
   }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={(o) => !busy && (setOpen(o), o || reset())}>
       <DialogTrigger render={<Button />}>
         <Upload /> Upload study
       </DialogTrigger>
@@ -81,6 +99,7 @@ export function UploadDialog({ onUploaded }: { onUploaded: (s: Study) => void })
               e.preventDefault();
               setDrag(false);
               setFiles(Array.from(e.dataTransfer.files));
+              setPhase({ kind: "idle" });
             }}
             onClick={() => input.current?.click()}
             className={cn(
@@ -102,7 +121,10 @@ export function UploadDialog({ onUploaded }: { onUploaded: (s: Study) => void })
               multiple
               accept={ACCEPT}
               className="hidden"
-              onChange={(e) => setFiles(Array.from(e.target.files ?? []))}
+              onChange={(e) => {
+                setFiles(Array.from(e.target.files ?? []));
+                setPhase({ kind: "idle" });
+              }}
             />
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -114,18 +136,25 @@ export function UploadDialog({ onUploaded }: { onUploaded: (s: Study) => void })
               <Label htmlFor="modality">Modality</Label>
               <NativeSelect id="modality" name="modality" value={modality} onChange={(e) => setModality(e.target.value)}>
                 <option value="">From DICOM tag (auto)</option>
-                {MODALITIES.map((m) => (
-                  <option key={m.code} value={m.code}>
-                    {m.code} — {m.name}
-                    {SUPPORTED.has(m.code) ? "" : " (viewing only)"}
-                  </option>
-                ))}
+                <ModalityOptions markUnsupported />
               </NativeSelect>
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="body_part">Body part</Label>
-              <Input id="body_part" name="body_part" placeholder="e.g. CHEST" />
+              <BodyPartPicker key={modality} id="body_part" name="body_part" modality={modality} value={modality === "CXR" ? "Chest" : ""} />
             </div>
+            {SPECIMEN_MODALITIES.has(modality) && (
+              <div className="space-y-1.5 sm:col-span-2">
+                <Label htmlFor="specimen">Specimen / sample type</Label>
+                <NativeSelect id="specimen" name="specimen" defaultValue="">
+                  <SpecimenOptions />
+                </NativeSelect>
+                <p className="text-xs text-muted-foreground">
+                  Cells and specimens are not body parts: this selects the analysis (e.g. blood film cell typing, malaria
+                  parasite detection, breast or lung tissue).
+                </p>
+              </div>
+            )}
             <div className="space-y-1.5">
               <Label htmlFor="patient_ref">Pseudonymous patient ref</Label>
               <Input id="patient_ref" name="patient_ref" maxLength={64} placeholder="e.g. P-0042 (no names)" />
@@ -149,23 +178,42 @@ export function UploadDialog({ onUploaded }: { onUploaded: (s: Study) => void })
               <Textarea id="notes" name="notes" className="min-h-16" placeholder="Clinical context (no identifiers)" />
             </div>
           </div>
-          {modality && !SUPPORTED.has(modality) && (
+          {radiograph && (
+            <Notice tone="info">
+              Chest radiographs are analysed by MedVision&apos;s validated chest models. Radiographs of other body regions
+              are stored, viewed and described anatomically; no diagnostic findings are reported for them.
+            </Notice>
+          )}
+          {modality && !radiograph && SUPPORTED.has(modality) && SUPPORT_SCOPE[modality] && (
+            <Notice tone="info">Disease analysis covers: {SUPPORT_SCOPE[modality]}</Notice>
+          )}
+          {modality && !radiograph && !SUPPORTED.has(modality) && (
             <Notice tone="warn">
               No disease-detection model covers this type of image. It is stored, viewed and described in every section,
               but no diagnostic findings are reported.
             </Notice>
           )}
-          {progress !== null && (
-            <div className="space-y-1">
-              <Progress value={progress} />
-              <p className="text-xs text-muted-foreground">
-                {progress < 100 ? `Uploading ${progress}%` : "Decoding, de-identifying and encrypting…"}
-              </p>
+          {phase.kind === "uploading" && (
+            <div className="space-y-1" aria-live="polite">
+              <Progress value={phase.pct} />
+              <p className="text-xs text-muted-foreground">Uploading {phase.pct}%</p>
             </div>
           )}
+          {phase.kind === "processing" && (
+            <p className="flex items-center gap-2 rounded-lg border border-primary/25 bg-primary/5 px-3 py-2 text-xs" aria-live="polite">
+              <LoaderCircle className="size-3.5 animate-spin text-primary" />
+              Upload complete. Decoding, de-identifying and encrypting the images…
+            </p>
+          )}
+          {phase.kind === "error" && (
+            <Notice tone="danger" title="The study was not added">
+              {phase.message}
+            </Notice>
+          )}
           <DialogFooter>
-            <Button type="submit" disabled={progress !== null || !files.length}>
-              {progress !== null ? "Processing…" : "Upload"}
+            <Button type="submit" disabled={busy || !files.length}>
+              {busy ? <LoaderCircle className="animate-spin" /> : <CircleCheck />}
+              {phase.kind === "uploading" ? "Uploading…" : phase.kind === "processing" ? "Processing…" : "Upload"}
             </Button>
           </DialogFooter>
         </form>

@@ -33,6 +33,9 @@ class Loaded:
     device: str
     vram_mb: float
     last_used: float = field(default_factory=time.time)
+    offloaded: bool = (
+        False  # parked in CPU RAM while idle; moved back to the GPU on next use (no disk reload)
+    )
 
 
 class ModelManager:
@@ -57,10 +60,15 @@ class ModelManager:
         return sum(v.vram_mb for v in self._models.values() if v.device == "cuda")
 
     def _evict_one(self) -> bool:
+        """Free the least recently used GPU model: modules are parked in CPU RAM, other wrappers are dropped."""
         for key, entry in self._models.items():
             if entry.device == "cuda":
-                log.info("evicting %s (%.0f MB)", key, entry.vram_mb)
-                del self._models[key]
+                log.info("evicting %s (%.0f MB) from the GPU", key, entry.vram_mb)
+                if isinstance(entry.model, torch.nn.Module):
+                    entry.model.to("cpu")
+                    entry.device, entry.offloaded = "cpu", True
+                else:
+                    del self._models[key]
                 gc.collect()
                 torch.cuda.empty_cache()
                 return True
@@ -69,6 +77,45 @@ class ModelManager:
     def _free_mb(self) -> float:
         free, _ = torch.cuda.mem_get_info()
         return free / 2**20
+
+    def _make_room(self, model_id: str, estimate_mb: float, warnings: list[str]) -> bool:
+        """Evict least-recently-used models (within the vision budget, then for free memory) and, as a last resort,
+        ask the idle LLM to yield. True if the model fits on the GPU afterwards."""
+        while self._gpu_used_by_us() + estimate_mb > self.budget_mb and self._evict_one():
+            pass
+        while self._free_mb() < estimate_mb + SAFETY_MARGIN_MB and self._evict_one():
+            pass
+        if self._free_mb() < estimate_mb + SAFETY_MARGIN_MB and self.reclaim_from_llm(
+            estimate_mb + SAFETY_MARGIN_MB
+        ):
+            warnings.append(f"{model_id}: the LLM was unloaded from the GPU to run this model.")
+        if self._free_mb() < estimate_mb + SAFETY_MARGIN_MB:
+            warnings.append(
+                f"{model_id}: insufficient free GPU memory ({self._free_mb():.0f} MB); ran on CPU."
+            )
+            return False
+        return True
+
+    def offload_idle(self, idle_s: float) -> int:
+        """Free the card while the worker is idle: GPU models unused for ``idle_s`` move to CPU RAM (moving back takes
+        milliseconds instead of a disk reload); wrappers that manage their own device are evicted instead."""
+        n = 0
+        with self._lock:
+            now = time.time()
+            for key, e in list(self._models.items()):
+                if e.device != "cuda" or now - e.last_used < idle_s:
+                    continue
+                if isinstance(e.model, torch.nn.Module):
+                    e.model.to("cpu")
+                    e.device, e.offloaded = "cpu", True
+                else:
+                    del self._models[key]
+                n += 1
+            if n:
+                gc.collect()
+                torch.cuda.empty_cache()
+                log.info("idle: released %d model(s) from the GPU", n)
+        return n
 
     def reclaim_from_llm(self, needed_mb: float) -> bool:
         """Time-share the card: ask Ollama to unload its model when no LLM job is running.
@@ -103,6 +150,14 @@ class ModelManager:
                 gc.collect()
                 torch.cuda.empty_cache()
             cached = self._models.get(model_id)
+            if cached is not None and cached.offloaded and self.preferred == "cuda" and not force_cpu:
+                self._models.pop(model_id)
+                if self._make_room(model_id, cached.vram_mb or estimate_mb, warnings):
+                    cached.model.to("cuda")
+                    cached.device, cached.offloaded = "cuda", False
+                cached.last_used = time.time()
+                self._models[model_id] = cached
+                return cached.model, cached.device, warnings
             if (
                 cached is not None
                 and cached.device == "cpu"
@@ -120,20 +175,8 @@ class ModelManager:
                 return entry.model, entry.device, warnings
 
             device = "cpu" if force_cpu else self.preferred
-            if device == "cuda":
-                while self._gpu_used_by_us() + estimate_mb > self.budget_mb and self._evict_one():
-                    pass
-                while self._free_mb() < estimate_mb + SAFETY_MARGIN_MB and self._evict_one():
-                    pass
-                if self._free_mb() < estimate_mb + SAFETY_MARGIN_MB and self.reclaim_from_llm(
-                    estimate_mb + SAFETY_MARGIN_MB
-                ):
-                    warnings.append(f"{model_id}: the LLM was unloaded from the GPU to run this model.")
-                if self._free_mb() < estimate_mb + SAFETY_MARGIN_MB:
-                    device = "cpu"
-                    warnings.append(
-                        f"{model_id}: insufficient free GPU memory ({self._free_mb():.0f} MB); ran on CPU."
-                    )
+            if device == "cuda" and not self._make_room(model_id, estimate_mb, warnings):
+                device = "cpu"
             before = torch.cuda.memory_allocated() if device == "cuda" else 0
             model = loader(device)
             used = (torch.cuda.memory_allocated() - before) / 2**20 if device == "cuda" else 0.0

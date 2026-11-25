@@ -1,12 +1,12 @@
 import { Suspense } from "react";
-import { AuthForm } from "../auth-form";
+import { RegisterForm } from "./register-form";
 
-export const metadata = { title: "Create account" };
+export const metadata = { title: "Register an Account" };
 
 export default function RegisterPage() {
   return (
     <Suspense>
-      <AuthForm mode="register" />
+      <RegisterForm />
     </Suspense>
   );
 }

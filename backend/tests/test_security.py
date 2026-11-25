@@ -41,12 +41,14 @@ def test_secure_delete_overwrites_and_removes(tmp_path):
     assert not (tmp_path / "s" / "u" / "study").exists()
 
 
-def test_first_user_admin_then_clinician_and_login(client):
+def test_first_user_admin_then_standard_user_and_login(client):
     a = register(client)
-    assert a["role"] == "admin"
+    assert a["role"] == "admin" and a["role_label"] == "Administrator"
+    assert "users.manage" in a["permissions"]
     client.cookies.clear()
     b = register(client, email="clin@example.org", name="Cli Nician")
-    assert b["role"] == "clinician"
+    assert b["role"] == "standard" and b["role_label"] == "Standard User"
+    assert "findings.review" not in b["permissions"] and "users.manage" not in b["permissions"]
     client.cookies.clear()
     assert (
         client.post(
@@ -71,7 +73,7 @@ def test_password_policy_and_duplicate(client, admin):
     assert r.status_code == 422
     r = client.post(
         "/api/auth/register",
-        json={"email": "admin@example.org", "full_name": "Y", "password": "long-enough-1"},
+        json={"email": "admin@example.org", "full_name": "Yo", "password": "long-enough-1"},
     )
     assert r.status_code == 409
 
@@ -92,13 +94,13 @@ def test_users_cannot_see_each_others_studies(client):
     assert client.get(f"/api/studies/{study['id']}").status_code == 200
 
 
-def test_researcher_cannot_review_or_sign_off(client):
+def test_readonly_user_cannot_review_or_sign_off(client):
     register(client)
     client.cookies.clear()
     r = register(client, email="res@example.org", name="Res")
     client.cookies.clear()
     client.post("/api/auth/login", json={"email": "admin@example.org", "password": "correct-horse-1"})
-    assert client.patch(f"/api/admin/users/{r['id']}", json={"role": "researcher"}).status_code == 200
+    assert client.patch(f"/api/admin/users/{r['id']}", json={"role": "readonly"}).status_code == 200
     client.cookies.clear()
     client.post("/api/auth/login", json={"email": "res@example.org", "password": "correct-horse-1"})
     assert (
@@ -111,7 +113,7 @@ def test_researcher_cannot_review_or_sign_off(client):
 
 
 def test_admin_cannot_demote_self(client, admin):
-    assert client.patch(f"/api/admin/users/{admin['id']}", json={"role": "clinician"}).status_code == 400
+    assert client.patch(f"/api/admin/users/{admin['id']}", json={"role": "standard"}).status_code == 400
 
 
 def test_cross_origin_state_change_blocked(client, admin):
@@ -128,8 +130,9 @@ def test_upload_is_encrypted_audited_and_securely_deleted(client, admin, tmp_pat
     assert client.get(f"/api/series/{study['series'][0]['id']}/slice").headers["content-type"] == "image/png"
     assert client.delete(f"/api/studies/{study['id']}").status_code == 204
     assert not list(get_settings().storage_dir.rglob("*.mve"))
-    actions = [r["action"] for r in client.get("/api/admin/audit").json()]
-    assert {"study.upload", "study.delete", "user.register"} <= set(actions)
+    audit_ = {r["action"] for r in client.get("/api/admin/audit?kind=audit").json()}
+    activity = {r["action"] for r in client.get("/api/admin/audit?kind=activity").json()}
+    assert {"study.delete", "user.register"} <= audit_ and "study.upload" in activity
 
 
 def test_modality_rules(client, admin):

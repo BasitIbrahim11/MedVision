@@ -94,6 +94,7 @@ def _characteristics(x: dict | None) -> list[str]:
 
 def diagnosis_view(a: Analysis, study: Study, technical: bool = False) -> dict:
     from app.pipeline.analyze import PIPELINE_VERSION
+    from app.pipeline.cxr_handler import NOT_ASSESSED
 
     r = dict(a.result or {})
     r["findings"] = [dict(f) for f in r.get("findings", [])]
@@ -155,7 +156,10 @@ def diagnosis_view(a: Analysis, study: Study, technical: bool = False) -> dict:
             "urgency_basis": lead.get("urgency_basis", ""),
             "series_id": lead["series_id"],
             "explanation": lead.get("description", "") if lead.get("primary") else "",
-            "characteristics": _characteristics(main_item),
+            "characteristics": _characteristics(main_item)
+            or ([lead["location"]] if lead.get("location") else []),
+            # finding without an outlined region: the typical radiographic appearance, labelled as such in the UI
+            "typical_appearance": (info or {}).get("appearance", "") if not main_item else "",
             "info": info,
             "abnormalities": items,
             "main_abnormality_id": main,
@@ -196,6 +200,15 @@ def diagnosis_view(a: Analysis, study: Study, technical: bool = False) -> dict:
         "no_abnormality": not shown,
         "summary": f"{NO_ABNORMALITY}. This does not rule out disease." if not shown else "",
         "negatives": [{"label": clinical.name(f)} for f in negatives],
+        # evaluated finding types this analysis does not report (their absence is not a negative result)
+        "not_assessed": next(
+            (
+                lim[len(NOT_ASSESSED) :].rstrip(".")
+                for lim in r.get("limitations", [])
+                if lim.startswith(NOT_ASSESSED)
+            ),
+            "",
+        ),
         "measurements": clinical.reliable_measurements(a),
         "warnings": [
             w

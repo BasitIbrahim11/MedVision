@@ -42,7 +42,10 @@ def test_cxr_end_to_end_with_overlays_and_review(client):
     )
     assert res["assessment"]["category"] in ("normal", "indeterminate", "abnormal")
     primary = [f for f in res["findings"] if f["primary"]]
-    assert primary and all(f["model_id"] in ("medvision-cxr-triage", "xrv-chestxdet-pspnet") for f in primary)
+    assert primary and all(
+        f["model_id"] in ("medvision-cxr-triage", "medvision-cxr-disease", "xrv-chestxdet-pspnet")
+        for f in primary
+    )
     # disease-pattern labels only on films the triage calls abnormal
     if res["assessment"]["category"] != "abnormal":
         assert not any(
@@ -119,14 +122,26 @@ def test_nonmedical_or_mismatched_image_is_declined(client):
 def test_unsupported_modality_reports_no_model(client):
     register(client)
     img = synthetic_cxr_like(256)
-    study = client.post(
-        "/api/studies", files={"files": ("us.png", png_bytes(img), "image/png")}, data={"modality": "US"}
-    ).json()
-    a = client.post(f"/api/studies/{study['id']}/analyses", json={"force": True}).json()
-    res = client.get(f"/api/analyses/{a['id']}").json()["result"]
-    assert res["supported"] is False and "No disease-detection model" in res["unsupported_reason"]
-    assert res["assessment"]["category"] == "not_assessed"
-    assert res["observations"] and "no diagnostic findings" in res["observations"][-1]
+    for modality, body, reason in (
+        ("XR", "Knee", "No disease-detection model"),
+        (
+            "US",
+            "Abdomen",
+            "breast imaging only",
+        ),  # ultrasound is routed by body part: only breast has a model
+    ):
+        study = client.post(
+            "/api/studies",
+            files={"files": ("img.png", png_bytes(img), "image/png")},
+            data={"modality": modality, "body_part": body},
+        ).json()
+        assert study["diagnosis"]["supported"] is False
+        a = client.post(f"/api/studies/{study['id']}/analyses", json={"force": True}).json()
+        res = client.get(f"/api/analyses/{a['id']}").json()["result"]
+        assert res["supported"] is False and reason in res["unsupported_reason"]
+        assert res["route"] == f"{modality}:none"
+        assert res["assessment"]["category"] == "not_assessed"
+        assert res["observations"] and "no diagnostic findings" in res["observations"][-1]
 
 
 @needs_weights("monai", "lung_nodule_ct_detection")

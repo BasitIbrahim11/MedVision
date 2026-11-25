@@ -7,13 +7,12 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { api } from "@/lib/api";
 import { useApi, usePolling } from "@/lib/hooks";
-import { MODALITIES } from "@/lib/modalities";
+import { modalityName } from "@/lib/modalities";
 import type { Analysis, Study } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { NativeSelect } from "./native-select";
 import { Notice } from "./primitives";
 
-const MODALITY_NAME = new Map(MODALITIES.map((m) => [m.code, m.name]));
 
 /** Each section (and each selector within it) keeps its own study: choosing a study in one section never changes
  * another. The choice is remembered per section so it survives navigating away and back. */
@@ -65,16 +64,40 @@ export function useSelectedStudy(param = "study"): [string, (id: string) => void
     [router, pathname, query, key, param],
   );
 
+  const fresh = params.has("fresh");
   useEffect(() => {
+    if (fresh) return; // a fresh workspace was requested: nothing is restored (see useFreshWorkspace)
     if (fromUrl) remember(key, fromUrl);
     else if (linked) select(linked.study_id);
     else if (!legacy && studies) {
       const last = remembered(key);
       if (last && studies.some((s) => s.id === last)) select(last);
     }
-  }, [fromUrl, linked, legacy, studies, select, key]);
+  }, [fromUrl, linked, legacy, studies, select, key, fresh]);
 
   return [fromUrl, select];
+}
+
+/**
+ * `?fresh=1` (Back from a detail page): forget this section's remembered study selections and return a new key, so
+ * the workspace remounts with no selection, results, loading indicators or other transient state. Saved records
+ * are untouched. Next.js keeps visited pages mounted, so this also resets a page that is merely revealed again.
+ */
+export function useFreshWorkspace(params: string[] = ["study"]): number {
+  const router = useRouter();
+  const pathname = usePathname();
+  const search = useSearchParams();
+  const fresh = search.get("fresh");
+  const [epoch, setEpoch] = useState(0);
+  const keys = params.map((p) => storageKey(pathname, p)).join("|");
+  useEffect(() => {
+    if (!fresh) return;
+    keys.split("|").forEach((k) => remember(k, ""));
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- remount the workspace once the selections are cleared
+    setEpoch((e) => e + 1);
+    router.replace(pathname, { scroll: false });
+  }, [fresh, keys, pathname, router]);
+  return epoch;
 }
 
 /** Choose any study in the Image Library (all modalities). */
@@ -111,7 +134,7 @@ export function StudyPicker({
           .filter((s) => s.id === value || !exclude.includes(s.id))
           .map((s) => (
             <option key={s.id} value={s.id}>
-              {s.title} · {MODALITY_NAME.get(s.modality) ?? s.modality} · {new Date(s.created_at).toLocaleDateString()}
+              {s.title} · {modalityName(s.modality)} · {new Date(s.created_at).toLocaleDateString()}
             </option>
           ))}
       </NativeSelect>

@@ -48,6 +48,10 @@ def download_cxr() -> None:
     cache.mkdir(parents=True, exist_ok=True)
     print("TorchXRayVision DenseNet121 (all)")
     retry(lambda: xrv.models.DenseNet(weights="densenet121-res224-all", cache_dir=str(cache)))
+    # chest disease ensemble (trained without NIH ChestX-ray14, so NIH can serve as an independent test set)
+    for w in ("chex", "mimic_ch", "mimic_nb", "pc"):
+        print(f"TorchXRayVision DenseNet121 ({w})")
+        retry(lambda w=w: xrv.models.DenseNet(weights=f"densenet121-res224-{w}", cache_dir=str(cache)))
     print("TorchXRayVision ChestX-Det PSPNet (anatomy)")
     retry(lambda: xrv.baseline_models.chestx_det.PSPNet(cache_dir=str(cache)))
 

@@ -9,6 +9,26 @@ from model outputs and are shown separately by the UI.
 from __future__ import annotations
 
 REFS = {
+    "mplus_pneumonia": {
+        "citation": "MedlinePlus: Pneumonia. U.S. National Library of Medicine.",
+        "url": "https://medlineplus.gov/pneumonia.html",
+    },
+    "mplus_collapsed_lung": {
+        "citation": "MedlinePlus: Collapsed Lung (pneumothorax and atelectasis). U.S. National Library of Medicine.",
+        "url": "https://medlineplus.gov/collapsedlung.html",
+    },
+    "mplus_pleural": {
+        "citation": "MedlinePlus: Pleural Disorders. U.S. National Library of Medicine.",
+        "url": "https://medlineplus.gov/pleuraldisorders.html",
+    },
+    "mplus_heart_failure": {
+        "citation": "MedlinePlus: Heart Failure. U.S. National Library of Medicine.",
+        "url": "https://medlineplus.gov/heartfailure.html",
+    },
+    "mplus_lung_cancer": {
+        "citation": "MedlinePlus: Lung Cancer. U.S. National Library of Medicine.",
+        "url": "https://medlineplus.gov/lungcancer.html",
+    },
     "fleischner_glossary": {
         "citation": "Hansell DM et al. Fleischner Society: glossary of terms for thoracic imaging. "
         "Radiology 2008;246(3):697-722.",
@@ -69,9 +89,207 @@ REFS = {
         "Lymph Node Metastases in Women With Breast Cancer. JAMA 2017;318(22):2199-2210.",
         "pmid": "29234806",
     },
+    # ---------------------------------------------------------------- specialist modalities (round 10)
+    "mplus_malaria": {
+        "citation": "MedlinePlus: Malaria. U.S. National Library of Medicine.",
+        "url": "https://medlineplus.gov/malaria.html",
+    },
+    "who_malaria": {
+        "citation": "WHO guidelines for malaria. Geneva: World Health Organization (living guideline).",
+        "url": "https://www.who.int/publications/i/item/guidelines-for-malaria",
+    },
+    "rajaraman_2018": {
+        "citation": "Rajaraman S et al. Pre-trained convolutional neural networks as feature extractors toward improved malaria parasite detection in thin blood smear images. PeerJ 2018;6:e4568.",
+        "pmid": "29682411",
+    },
+    "ljosa_2012": {
+        "citation": "Ljosa V et al. Annotated high-throughput microscopy image sets for validation. Nat Methods 2012;9(7):637.",
+        "pmid": "22743765",
+    },
+    "mplus_cbc": {
+        "citation": "MedlinePlus Lab Tests: Complete Blood Count (CBC). U.S. National Library of Medicine.",
+        "url": "https://medlineplus.gov/lab-tests/complete-blood-count-cbc/",
+    },
+    "mplus_diff": {
+        "citation": "MedlinePlus Lab Tests: Blood Differential. U.S. National Library of Medicine.",
+        "url": "https://medlineplus.gov/lab-tests/blood-differential/",
+    },
+    "acevedo_2020": {
+        "citation": "Acevedo A et al. A dataset of microscopic peripheral blood cell images for development of automatic recognition systems. Data Brief 2020;30:105474.",
+        "pmid": "32346559",
+    },
+    "mplus_colonic_polyps": {
+        "citation": "MedlinePlus: Colonic Polyps. U.S. National Library of Medicine.",
+        "url": "https://medlineplus.gov/colonicpolyps.html",
+    },
+    "mplus_gerd": {
+        "citation": "MedlinePlus: GERD (gastroesophageal reflux disease). U.S. National Library of Medicine.",
+        "url": "https://medlineplus.gov/gerd.html",
+    },
+    "mplus_esophagus": {
+        "citation": "MedlinePlus: Esophagus Disorders. U.S. National Library of Medicine.",
+        "url": "https://medlineplus.gov/esophagusdisorders.html",
+    },
+    "mplus_uc": {
+        "citation": "MedlinePlus: Ulcerative Colitis. U.S. National Library of Medicine.",
+        "url": "https://medlineplus.gov/ulcerativecolitis.html",
+    },
+    "mplus_colonoscopy": {
+        "citation": "MedlinePlus: Colonoscopy. U.S. National Library of Medicine.",
+        "url": "https://medlineplus.gov/colonoscopy.html",
+    },
+    "hyperkvasir": {
+        "citation": "Borgli H et al. HyperKvasir, a comprehensive multi-class image and video dataset for gastrointestinal endoscopy. Sci Data 2020;7:283.",
+        "pmid": "32859981",
+    },
+    "kvasir_seg": {
+        "citation": "Jha D et al. Kvasir-SEG: A Segmented Polyp Dataset. MultiMedia Modeling (MMM) 2020, LNCS 11962:451-462.",
+        "url": "https://doi.org/10.1007/978-3-030-37734-2_37",
+    },
+    "mplus_melanoma": {
+        "citation": "MedlinePlus: Melanoma. U.S. National Library of Medicine.",
+        "url": "https://medlineplus.gov/melanoma.html",
+    },
+    "mplus_skin_cancer": {
+        "citation": "MedlinePlus: Skin Cancer. U.S. National Library of Medicine.",
+        "url": "https://medlineplus.gov/skincancer.html",
+    },
+    "mplus_moles": {
+        "citation": "MedlinePlus: Moles. U.S. National Library of Medicine.",
+        "url": "https://medlineplus.gov/moles.html",
+    },
+    "mplus_skin_conditions": {
+        "citation": "MedlinePlus: Skin Conditions. U.S. National Library of Medicine.",
+        "url": "https://medlineplus.gov/skinconditions.html",
+    },
+    "ham10000": {
+        "citation": "Tschandl P et al. The HAM10000 dataset, a large collection of multi-source dermatoscopic images of common pigmented skin lesions. Sci Data 2018;5:180161.",
+        "pmid": "30106392",
+    },
+    "tschandl_2020": {
+        "citation": "Tschandl P et al. Human-computer collaboration for skin cancer recognition. Nat Med 2020;26(8):1229-1234.",
+        "pmid": "32572267",
+    },
+    "mplus_amd": {
+        "citation": "MedlinePlus: Macular Degeneration. U.S. National Library of Medicine.",
+        "url": "https://medlineplus.gov/maculardegeneration.html",
+    },
+    "mplus_diabetic_eye": {
+        "citation": "MedlinePlus: Diabetic Eye Problems. U.S. National Library of Medicine.",
+        "url": "https://medlineplus.gov/diabeticeyeproblems.html",
+    },
+    "kermany_2018": {
+        "citation": "Kermany DS et al. Identifying Medical Diagnoses and Treatable Diseases by Image-Based Deep Learning. Cell 2018;172(5):1122-1131.",
+        "pmid": "29474911",
+    },
+    "mplus_breast_cancer": {
+        "citation": "MedlinePlus: Breast Cancer. U.S. National Library of Medicine.",
+        "url": "https://medlineplus.gov/breastcancer.html",
+    },
+    "mplus_breast_diseases": {
+        "citation": "MedlinePlus: Breast Diseases. U.S. National Library of Medicine.",
+        "url": "https://medlineplus.gov/breastdiseases.html",
+    },
+    "breakhis": {
+        "citation": "Spanhol FA et al. A Dataset for Breast Cancer Histopathological Image Classification. IEEE Trans Biomed Eng 2016;63(7):1455-62.",
+        "pmid": "26540668",
+    },
+    "busi": {
+        "citation": "Al-Dhabyani W et al. Dataset of breast ultrasound images. Data Brief 2020;28:104863.",
+        "pmid": "31867417",
+    },
+    "cbis_ddsm": {
+        "citation": "Lee RS et al. A curated mammography data set for use in computer-aided detection and diagnosis research. Sci Data 2017;4:170177.",
+        "pmid": "29257132",
+    },
+    "autopet": {
+        "citation": "Gatidis S et al. A whole-body FDG-PET/CT dataset with manually annotated tumor lesions. Sci Data 2022;9:601 (TCIA FDG-PET-CT-Lesions).",
+        "url": "https://www.cancerimagingarchive.net/collection/fdg-pet-ct-lesions/",
+    },
+    "mplus_pet": {
+        "citation": "MedlinePlus: PET scan. U.S. National Library of Medicine.",
+        "url": "https://medlineplus.gov/ency/article/003827.htm",
+    },
+    "mplus_mammography": {
+        "citation": "MedlinePlus: Mammography. U.S. National Library of Medicine.",
+        "url": "https://medlineplus.gov/mammography.html",
+    },
+    "mplus_colorectal_cancer": {
+        "citation": "MedlinePlus: Colorectal Cancer. U.S. National Library of Medicine.",
+        "url": "https://medlineplus.gov/colorectalcancer.html",
+    },
+    "lc25000": {
+        "citation": "Borkowski AA et al. Lung and Colon Cancer Histopathological Image Dataset (LC25000). arXiv:1912.12142 (2019).",
+        "url": "https://arxiv.org/abs/1912.12142",
+    },
 }
 
 INFO: dict[str, dict] = {
+    # disease-specific chest radiograph findings (services: ai/cxr_disease.py)
+    "cxr:disease:consolidation": {
+        "title": "Airspace consolidation (possible pneumonia)",
+        "definition": "Air in the small air spaces of the lung is replaced by fluid, pus, blood or cells, so that part of "
+        "the lung looks dense (white) on the radiograph.",
+        "appearance": "A region of increased opacity that obscures the vessels within it, sometimes with air bronchograms "
+        "(air-filled bronchi visible inside the opacity); it may be patchy or involve a whole lobe.",
+        "significance": "Most often caused by infection (bacterial or viral pneumonia), but oedema, haemorrhage, "
+        "aspiration and tumour can look similar; the clinical picture and examination decide.",
+        "refs": ["fleischner_glossary", "mplus_pneumonia"],
+    },
+    "cxr:disease:pneumothorax": {
+        "title": "Pneumothorax",
+        "definition": "Air in the pleural space between the lung and the chest wall, which lets the lung partly collapse.",
+        "appearance": "A thin white line of the lung edge (visceral pleura) with no lung markings beyond it; a large "
+        "pneumothorax can shift the mediastinum away from the affected side.",
+        "significance": "Can cause breathlessness and chest pain; a large or tension pneumothorax is a medical emergency "
+        "that needs immediate assessment.",
+        "refs": ["fleischner_glossary", "mplus_collapsed_lung"],
+    },
+    "cxr:disease:effusion": {
+        "title": "Pleural effusion",
+        "definition": "Fluid collecting in the pleural space around the lung.",
+        "appearance": "Blunting of the costophrenic angle and a dense area at the lung base with a curved upper edge "
+        "(meniscus); larger effusions hide more of the lung.",
+        "significance": "Common in heart failure, infection, cancer and other conditions; the cause is found from the "
+        "clinical picture and, if needed, ultrasound or sampling of the fluid.",
+        "refs": ["fleischner_glossary", "mplus_pleural"],
+    },
+    "cxr:disease:edema": {
+        "title": "Pulmonary oedema",
+        "definition": "Excess fluid in the lung tissue and air spaces.",
+        "appearance": "Hazy, often symmetrical opacity around both hila, thickened interstitial lines (Kerley B lines) "
+        "and sometimes pleural effusions and an enlarged heart.",
+        "significance": "Most often due to heart failure; other causes include kidney failure and acute lung injury. It "
+        "needs prompt clinical assessment.",
+        "refs": ["fleischner_glossary", "mplus_heart_failure"],
+    },
+    "cxr:disease:atelectasis": {
+        "title": "Atelectasis",
+        "definition": "Reduced inflation of part of the lung, so that it collapses partly or completely.",
+        "appearance": "A denser area of lung with loss of volume: displaced fissures, raised diaphragm or shift of the "
+        "mediastinum towards it; often linear (plate-like) at the lung bases.",
+        "significance": "Frequent after surgery, with shallow breathing or with airway blockage (mucus, tumour); "
+        "persistent or lobar collapse needs explanation.",
+        "refs": ["fleischner_glossary", "mplus_collapsed_lung"],
+    },
+    "cxr:disease:cardiomegaly": {
+        "title": "Cardiomegaly (enlarged cardiac silhouette)",
+        "definition": "The heart shadow is wider than normal, conventionally a cardiothoracic ratio above 0.5 on a "
+        "posteroanterior (PA) film.",
+        "appearance": "A broad cardiac silhouette relative to the chest; on AP or supine films the heart is magnified "
+        "and can look enlarged without true enlargement.",
+        "significance": "Can reflect heart failure, cardiomyopathy, valve disease or a pericardial effusion; "
+        "echocardiography assesses the heart directly.",
+        "refs": ["ctr_lvef", "mplus_heart_failure"],
+    },
+    "cxr:disease:nodule_mass": {
+        "title": "Pulmonary nodule or mass",
+        "definition": "A rounded opacity in the lung: a nodule is up to 3 cm across, a mass is larger.",
+        "appearance": "A well- or ill-defined round or oval density surrounded by lung; it may be single or multiple.",
+        "significance": "Causes range from old infection and benign lesions to lung cancer; comparison with earlier images "
+        "and CT usually guide what to do.",
+        "refs": ["fleischner_glossary", "fleischner_2017", "mplus_lung_cancer"],
+    },
     # ------------------------------------------------------------------ chest radiograph: diagnosis level
     "cxr:tb_pattern": {
         "title": "Tuberculosis-pattern abnormality (chest radiograph)",
@@ -280,6 +498,341 @@ INFO: dict[str, dict] = {
         "significance": "Nodal metastasis affects staging and treatment; tile-level model output must be confirmed by "
         "a pathologist on the original slide.",
         "refs": ["camelyon16"],
+    },
+    # ------------------------------------------------------------------ specialist modalities (round 10)
+    "micro:malaria_infected": {
+        "title": "Malaria parasite-infected red blood cell",
+        "definition": "A red blood cell containing Plasmodium parasites, the cause of malaria (transmitted by Anopheles mosquitoes).",
+        "appearance": "On a Giemsa-stained thin film: purple-staining parasite chromatin with blue cytoplasm inside the red cell (ring forms, trophozoites, schizonts or gametocytes).",
+        "significance": "Malaria - especially P. falciparum - can become severe within hours. Suspected malaria needs same-day confirmation (expert microscopy of thick and thin films or a rapid diagnostic test) and treatment.",
+        "refs": ["mplus_malaria", "who_malaria", "rajaraman_2018"],
+    },
+    "micro:white_cell": {
+        "title": "White blood cell",
+        "definition": "White blood cells (leukocytes) defend the body against infection.",
+        "appearance": "Larger than red cells, with a nucleus that stains purple on Wright or Giemsa films.",
+        "significance": "Counting and typing many white cells (the differential) is part of the full blood count; one field does not give clinical values.",
+        "refs": ["mplus_diff", "mplus_cbc"],
+    },
+    "micro:neutrophil": {
+        "title": "Neutrophil",
+        "definition": "The most common white blood cell and the first line of defence against bacteria.",
+        "appearance": "A nucleus divided into 2-5 lobes and pale pink, finely granular cytoplasm.",
+        "significance": "A normal cell type. High counts (neutrophilia) accompany bacterial infection or inflammation, low counts (neutropenia) raise infection risk - counts come from the full blood count, not from one cell.",
+        "refs": ["mplus_diff", "acevedo_2020"],
+    },
+    "micro:lymphocyte": {
+        "title": "Lymphocyte",
+        "definition": "B and T cells of the adaptive immune system.",
+        "appearance": "A small round cell with a large, dense, round nucleus and a thin rim of blue cytoplasm.",
+        "significance": "A normal cell type; counts change with viral infections and some leukaemias and lymphomas, which are assessed with the full blood count and film review.",
+        "refs": ["mplus_diff", "acevedo_2020"],
+    },
+    "micro:monocyte": {
+        "title": "Monocyte",
+        "definition": "The largest normal white blood cell; monocytes become macrophages in tissues.",
+        "appearance": "A folded or kidney-shaped nucleus with grey-blue cytoplasm, sometimes containing vacuoles.",
+        "significance": "A normal cell type; raised counts occur in chronic infection and inflammation and in some blood disorders.",
+        "refs": ["mplus_diff", "acevedo_2020"],
+    },
+    "micro:eosinophil": {
+        "title": "Eosinophil",
+        "definition": "A white blood cell involved in allergic reactions and defence against parasites.",
+        "appearance": "Usually a two-lobed nucleus and large orange-red granules.",
+        "significance": "A normal cell type; raised counts (eosinophilia) occur with allergy, asthma, parasitic infection and some drug reactions.",
+        "refs": ["mplus_diff", "acevedo_2020"],
+    },
+    "micro:basophil": {
+        "title": "Basophil",
+        "definition": "The least common white blood cell (under 1%), involved in allergic and inflammatory reactions.",
+        "appearance": "Dense, dark purple-black granules that often hide the nucleus.",
+        "significance": "A normal cell type; persistently raised counts can occur in some myeloproliferative disorders.",
+        "refs": ["mplus_diff", "acevedo_2020"],
+    },
+    "micro:platelet": {
+        "title": "Platelet",
+        "definition": "Small cell fragments (thrombocytes) without a nucleus that start blood clotting.",
+        "appearance": "Small (2-3 micrometre) purple, granular fragments between the red cells.",
+        "significance": "The platelet number comes from the full blood count; clumped platelets on a film can make automated counts falsely low.",
+        "refs": ["mplus_cbc", "acevedo_2020"],
+    },
+    "micro:erythroblast": {
+        "title": "Nucleated red blood cell (erythroblast)",
+        "definition": "A red blood cell precursor that still has its nucleus; normally confined to the bone marrow after the newborn period.",
+        "appearance": "A round cell with a dense, round nucleus and red-blue cytoplasm.",
+        "significance": "In adult peripheral blood it can indicate marrow stress or infiltration, severe anaemia or haemolysis, or hypoxia; it needs clinical correlation, the full blood count and review of the film.",
+        "refs": ["mplus_cbc", "acevedo_2020"],
+    },
+    "micro:immature_granulocyte": {
+        "title": "Immature granulocyte",
+        "definition": "White-cell precursors (promyelocytes, myelocytes, metamyelocytes) normally found in the bone marrow.",
+        "appearance": "Larger cells with a less segmented nucleus and granular cytoplasm.",
+        "significance": "Can appear with severe infection or sepsis, inflammation, pregnancy, or bone-marrow disorders; a haematologist reviews the film together with the full blood count.",
+        "refs": ["mplus_diff", "acevedo_2020"],
+    },
+    "endo:bowel_prep": {
+        "title": "Inadequate bowel preparation",
+        "definition": "Stool or residue covering the bowel lining during colonoscopy (Boston Bowel Preparation Scale 0-1).",
+        "appearance": "Opaque brown residue or stool obscuring the mucosa.",
+        "significance": "Polyps and other lesions can be missed; a repeat colonoscopy with better preparation may be needed.",
+        "refs": ["hyperkvasir", "mplus_colonoscopy"],
+    },
+    "endo:esophagitis": {
+        "title": "Oesophagitis",
+        "definition": "Inflammation of the oesophageal lining, most often from acid reflux.",
+        "appearance": "Red streaks or erosions (mucosal breaks) extending up from the gastro-oesophageal junction (Los Angeles grades A-D).",
+        "significance": "Usually treated by acid suppression; severe grades need follow-up endoscopy.",
+        "refs": ["mplus_gerd", "mplus_esophagus", "hyperkvasir"],
+    },
+    "endo:barretts": {
+        "title": "Barrett's oesophagus pattern",
+        "definition": "The lining of the lower oesophagus replaced by intestinal-type (columnar) cells after long-standing reflux.",
+        "appearance": "Salmon-coloured tongues of mucosa extending above the gastro-oesophageal junction.",
+        "significance": "Raises the risk of oesophageal adenocarcinoma; the diagnosis needs biopsies, followed by surveillance.",
+        "refs": ["mplus_gerd", "hyperkvasir"],
+    },
+    "endo:polyp": {
+        "title": "Polyp",
+        "definition": "A growth of tissue projecting from the lining of the bowel.",
+        "appearance": "A raised, rounded or flat area with a surface pattern or colour that differs from the surrounding mucosa.",
+        "significance": "Adenomatous polyps can turn into colorectal cancer; polyps are usually removed during colonoscopy and examined under the microscope.",
+        "refs": ["mplus_colonic_polyps", "hyperkvasir", "kvasir_seg"],
+    },
+    "endo:dyed_lifted_polyp": {
+        "title": "Dye-lifted polyp",
+        "definition": "A polyp raised by injection of dyed fluid under it, as the first step of endoscopic removal.",
+        "appearance": "The polyp sits on a blue-tinted cushion of injected fluid.",
+        "significance": "A procedural stage of polyp removal; the histology of the removed tissue decides follow-up.",
+        "refs": ["hyperkvasir", "mplus_colonic_polyps"],
+    },
+    "endo:resection_margin": {
+        "title": "Resection margin after polyp removal",
+        "definition": "The site where a polyp was removed, usually after dyed submucosal injection.",
+        "appearance": "A blue-stained mucosal defect.",
+        "significance": "The margins are checked for residual polyp tissue; surveillance intervals depend on the polyp's histology.",
+        "refs": ["hyperkvasir"],
+    },
+    "endo:ulcerative_colitis": {
+        "title": "Ulcerative colitis pattern",
+        "definition": "Chronic inflammatory bowel disease of the colon lining, spreading continuously from the rectum.",
+        "appearance": "Red, swollen mucosa with loss of the normal vessel pattern, granularity, bleeding and ulcers (graded by the Mayo endoscopic score).",
+        "significance": "The diagnosis is confirmed with biopsies; a gastroenterologist decides treatment according to extent and severity.",
+        "refs": ["mplus_uc", "hyperkvasir"],
+    },
+    "derm:melanoma": {
+        "title": "Melanoma",
+        "definition": "A cancer arising from pigment cells (melanocytes) of the skin.",
+        "appearance": "On dermoscopy: asymmetry of colours and structures, an atypical pigment network, irregular dots or globules, blue-white veil or regression structures.",
+        "significance": "Early excision cures most melanomas; a suspected melanoma needs urgent assessment by a dermatologist.",
+        "refs": ["mplus_melanoma", "ham10000"],
+    },
+    "derm:bcc": {
+        "title": "Basal cell carcinoma",
+        "definition": "The most common skin cancer; it grows slowly and rarely spreads.",
+        "appearance": "Tree-like (arborising) vessels, blue-grey ovoid nests, leaf-like areas or ulceration, usually without a pigment network.",
+        "significance": "Treated by excision or other local therapy after dermatologist assessment.",
+        "refs": ["mplus_skin_cancer", "ham10000"],
+    },
+    "derm:akiec": {
+        "title": "Actinic keratosis / intraepithelial carcinoma",
+        "definition": "Sun-damage precancerous lesions (actinic keratosis) and squamous cell carcinoma in situ (Bowen's disease).",
+        "appearance": "A scaly surface with a red pseudo-network ('strawberry' pattern) and dotted or glomerular vessels.",
+        "significance": "Can progress to invasive squamous cell carcinoma; treatment or monitoring is decided by a dermatologist.",
+        "refs": ["mplus_skin_cancer", "ham10000"],
+    },
+    "derm:nevus": {
+        "title": "Melanocytic naevus (mole)",
+        "definition": "A benign growth of pigment cells.",
+        "appearance": "A symmetric, regular pigment network or globules with uniform colour.",
+        "significance": "Benign; a change in size, shape or colour warrants review.",
+        "refs": ["mplus_moles", "ham10000"],
+    },
+    "derm:bkl": {
+        "title": "Benign keratosis-like lesion",
+        "definition": "Seborrhoeic keratoses, solar lentigines and lichen planus-like keratoses.",
+        "appearance": "Milia-like cysts, comedo-like openings, sharp borders or fingerprint-like structures.",
+        "significance": "Benign, but some can resemble melanoma; uncertain lesions need dermatologist review.",
+        "refs": ["mplus_skin_conditions", "ham10000"],
+    },
+    "derm:dermatofibroma": {
+        "title": "Dermatofibroma",
+        "definition": "A common benign fibrous nodule of the skin.",
+        "appearance": "A central white scar-like patch with a delicate peripheral pigment network.",
+        "significance": "Benign; no treatment is needed unless it is symptomatic or its nature is uncertain.",
+        "refs": ["mplus_skin_conditions", "ham10000"],
+    },
+    "derm:vascular": {
+        "title": "Vascular skin lesion",
+        "definition": "Angiomas, angiokeratomas, pyogenic granulomas and haemorrhage.",
+        "appearance": "Red, purple or blue lagoons (lacunae) separated by pale septa.",
+        "significance": "Mostly benign; pyogenic granulomas bleed easily and are usually removed, and an amelanotic melanoma can look similar.",
+        "refs": ["mplus_skin_conditions", "ham10000"],
+    },
+    "derm:lesion": {
+        "title": "Skin lesion",
+        "definition": "The area of skin that differs from its surroundings.",
+        "appearance": "The outline marks the lesion border as segmented on the dermoscopic image.",
+        "significance": "The outline supports measurement and follow-up comparison; the lesion type is given by the classification.",
+        "refs": ["ham10000", "tschandl_2020"],
+    },
+    "oct:cnv": {
+        "title": "Choroidal neovascularisation",
+        "definition": "Abnormal new blood vessels growing from the choroid beneath the retina, typically in wet (neovascular) age-related macular degeneration.",
+        "appearance": "On OCT: hyper-reflective material under the retina or retinal pigment epithelium with intraretinal or subretinal fluid and pigment epithelial detachment.",
+        "significance": "Can cause rapid loss of central vision; prompt ophthalmology referral for anti-VEGF treatment is needed.",
+        "refs": ["mplus_amd", "kermany_2018"],
+    },
+    "oct:dme": {
+        "title": "Diabetic macular oedema",
+        "definition": "Fluid collecting in the macula from leaking retinal vessels in diabetic retinopathy.",
+        "appearance": "Thickened retina with dark (hypo-reflective) cyst-like intraretinal spaces.",
+        "significance": "A major cause of vision loss in diabetes and treatable (anti-VEGF injections, laser); it needs ophthalmology referral.",
+        "refs": ["mplus_diabetic_eye", "kermany_2018"],
+    },
+    "oct:drusen": {
+        "title": "Drusen",
+        "definition": "Yellow deposits between the retinal pigment epithelium and Bruch's membrane, a hallmark of early and intermediate age-related macular degeneration.",
+        "appearance": "Dome-shaped elevations of the retinal pigment epithelium band.",
+        "significance": "Larger drusen increase the risk of advanced macular degeneration; regular ophthalmic monitoring is advised.",
+        "refs": ["mplus_amd", "kermany_2018"],
+    },
+    "path:breast_carcinoma": {
+        "title": "Malignant breast tumour pattern (carcinoma)",
+        "definition": "Breast tissue showing the pattern of a malignant epithelial tumour (carcinoma), such as invasive "
+        "ductal, lobular, mucinous or papillary carcinoma.",
+        "appearance": "Atypical epithelial cells in irregular nests, cords, glands or papillae infiltrating the stroma, "
+        "with nuclear pleomorphism and loss of normal lobular architecture.",
+        "significance": "Needs confirmation and typing by a pathologist on the whole specimen, with grading, hormone-"
+        "receptor and HER2 testing and staging before treatment planning.",
+        "refs": ["mplus_breast_cancer", "breakhis"],
+    },
+    "path:breast_benign": {
+        "title": "Benign breast tumour pattern",
+        "definition": "Breast tissue showing the pattern of a benign tumour or proliferation (e.g. fibroadenoma, "
+        "adenosis, tubular adenoma, phyllodes tumour).",
+        "appearance": "Well-organised glands and stroma with a preserved myoepithelial layer and no invasive growth.",
+        "significance": "A pathologist confirms the type on the whole specimen; phyllodes tumours need complete excision "
+        "and grading, other benign lesions follow imaging correlation.",
+        "refs": ["mplus_breast_diseases", "breakhis"],
+    },
+    "path:breast_adenosis": {
+        "title": "Adenosis",
+        "definition": "A benign condition in which breast lobules contain more glands than usual.",
+        "appearance": "Increased numbers of small acini with a preserved myoepithelial cell layer.",
+        "significance": "Benign; sclerosing adenosis can mimic carcinoma on imaging and histology, so correlation with imaging matters.",
+        "refs": ["mplus_breast_diseases", "breakhis"],
+    },
+    "path:fibroadenoma": {
+        "title": "Fibroadenoma",
+        "definition": "A common benign tumour of glandular and stromal breast tissue, most often in younger women.",
+        "appearance": "A well-circumscribed proliferation of stroma compressing or surrounding ducts.",
+        "significance": "Benign; follow-up or excision depends on size, growth and symptoms.",
+        "refs": ["mplus_breast_diseases", "breakhis"],
+    },
+    "path:phyllodes": {
+        "title": "Phyllodes tumour",
+        "definition": "A fibroepithelial tumour with cellular stroma; graded benign, borderline or malignant.",
+        "appearance": "Leaf-like fronds of hypercellular stroma lined by epithelium.",
+        "significance": "Tends to recur locally and is treated by wide excision; the grade is assigned by the pathologist.",
+        "refs": ["mplus_breast_diseases", "breakhis"],
+    },
+    "path:tubular_adenoma": {
+        "title": "Tubular adenoma",
+        "definition": "A rare benign breast tumour made of closely packed small tubules.",
+        "appearance": "Tightly packed, uniform tubules with little stroma.",
+        "significance": "Benign; excision is usually curative.",
+        "refs": ["mplus_breast_diseases", "breakhis"],
+    },
+    "path:ductal_carcinoma": {
+        "title": "Invasive ductal carcinoma",
+        "definition": "Invasive breast carcinoma of no special type, the most common breast cancer.",
+        "appearance": "Irregular nests, cords and glands of atypical cells infiltrating the stroma.",
+        "significance": "Needs grading, hormone-receptor and HER2 testing and staging, followed by multidisciplinary treatment planning.",
+        "refs": ["mplus_breast_cancer", "breakhis"],
+    },
+    "path:lobular_carcinoma": {
+        "title": "Invasive lobular carcinoma",
+        "definition": "The second most common type of invasive breast cancer.",
+        "appearance": "Small, non-cohesive cells infiltrating in single-file lines.",
+        "significance": "Often multifocal or bilateral and harder to see on imaging; staging and treatment planning follow.",
+        "refs": ["mplus_breast_cancer", "breakhis"],
+    },
+    "path:mucinous_carcinoma": {
+        "title": "Mucinous carcinoma",
+        "definition": "An invasive breast carcinoma with tumour cells floating in pools of mucin.",
+        "appearance": "Clusters of tumour cells within lakes of extracellular mucin.",
+        "significance": "The pure type usually has a favourable prognosis; standard staging and receptor testing apply.",
+        "refs": ["mplus_breast_cancer", "breakhis"],
+    },
+    "path:papillary_carcinoma": {
+        "title": "Papillary carcinoma",
+        "definition": "A breast carcinoma growing in finger-like (papillary) fronds.",
+        "appearance": "Papillae with fibrovascular cores lined by malignant cells without a myoepithelial layer.",
+        "significance": "Occurs in in-situ and invasive forms; the pathologist classifies it before staging and treatment.",
+        "refs": ["mplus_breast_cancer", "breakhis"],
+    },
+    "path:lung_adenocarcinoma": {
+        "title": "Lung adenocarcinoma",
+        "definition": "The most common lung cancer, arising from glandular cells, often in the outer lung.",
+        "appearance": "Malignant gland-forming growth (acinar, papillary, solid or lepidic patterns).",
+        "significance": "Staging and molecular testing (e.g. EGFR, ALK) guide treatment, including targeted therapy.",
+        "refs": ["mplus_lung_cancer", "lc25000"],
+    },
+    "path:lung_scc": {
+        "title": "Lung squamous cell carcinoma",
+        "definition": "A lung cancer arising from squamous cells of the airways, strongly linked to smoking and often central.",
+        "appearance": "Sheets and nests of malignant cells with keratinisation (keratin pearls) and intercellular bridges.",
+        "significance": "Staging guides treatment (surgery, chemotherapy, radiotherapy or immunotherapy).",
+        "refs": ["mplus_lung_cancer", "lc25000"],
+    },
+    "path:colon_adenocarcinoma": {
+        "title": "Colon adenocarcinoma",
+        "definition": "The most common colorectal cancer, arising from the glandular lining of the bowel.",
+        "appearance": "Irregular malignant glands invading the bowel wall, often with luminal necrosis.",
+        "significance": "Staging (CT, lymph nodes) and mismatch-repair testing guide surgery and chemotherapy.",
+        "refs": ["mplus_colorectal_cancer", "lc25000"],
+    },
+    "us:breast_benign": {
+        "title": "Benign-appearing breast mass",
+        "definition": "A breast mass with ultrasound features that usually indicate a benign cause (e.g. cyst or fibroadenoma).",
+        "appearance": "Oval, circumscribed, wider-than-tall, homogeneous or fluid-filled (anechoic), often with posterior enhancement.",
+        "significance": "Usually managed by follow-up as advised by the radiologist (often BI-RADS 2-3); biopsy if features are uncertain or the mass grows.",
+        "refs": ["mplus_breast_diseases", "busi"],
+    },
+    "us:breast_malignant": {
+        "title": "Breast mass suspicious for malignancy",
+        "definition": "A breast mass with ultrasound features associated with cancer.",
+        "appearance": "Irregular shape, angular or spiculated margins, taller-than-wide orientation, hypoechoic with posterior shadowing.",
+        "significance": "Such features (typically BI-RADS 4-5) warrant tissue sampling (core biopsy) and prompt breast-clinic assessment.",
+        "refs": ["mplus_breast_cancer", "busi"],
+    },
+    "mg:mass": {
+        "title": "Breast mass",
+        "definition": "A space-occupying lesion seen on two mammographic views; it may be benign (cyst, fibroadenoma) or malignant.",
+        "appearance": "A rounded, oval or irregular density; margins range from circumscribed to obscured, indistinct or spiculated.",
+        "significance": "Assessed by a radiologist with additional views and ultrasound (BI-RADS); suspicious masses are biopsied. The outline does not decide benign or malignant.",
+        "refs": ["mplus_mammography", "mplus_breast_cancer", "cbis_ddsm"],
+    },
+    "pt:lesion": {
+        "title": "Tracer-avid lesion (PET)",
+        "definition": "A focal region where the PET tracer (FDG, a glucose analogue) accumulates more than in the surrounding tissue.",
+        "appearance": "A bright, usually rounded focus or mass on the PET images, above the background uptake of the organ around it.",
+        "significance": "Can be a tumour or metastasis, but also inflammation, infection or normal physiological uptake (brain, heart, kidneys, bladder, bowel, brown fat). A nuclear-medicine physician interprets it with the CT and the clinical history; biopsy confirms malignancy.",
+        "refs": ["mplus_pet", "autopet"],
+    },
+    "mg:calcification": {
+        "title": "Calcification cluster",
+        "definition": "A group of small calcium deposits in the breast tissue, most of which are benign.",
+        "appearance": "Bright punctate or linear specks; shape, size and distribution (clustered, linear, segmental) guide concern.",
+        "significance": "Typically benign forms need no action; fine pleomorphic or linear branching clusters are assessed with magnification views and may need biopsy.",
+        "refs": ["mplus_mammography", "mplus_breast_diseases", "cbis_ddsm"],
+    },
+    "us:breast_lesion": {
+        "title": "Breast lesion",
+        "definition": "The mass outlined on the ultrasound image.",
+        "appearance": "The outline marks the lesion border as segmented on the image.",
+        "significance": "The outline supports measurement and comparison; benign or suspicious appearance comes from the classification.",
+        "refs": ["busi"],
     },
 }
 

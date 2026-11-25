@@ -17,9 +17,11 @@ from __future__ import annotations
 import json
 
 import numpy as np
+from scipy import ndimage
 from skimage.morphology import convex_hull_image
 
-from app.ai import cxr, cxr_lesion, cxr_triage, registry
+from app.ai import cxr, cxr_disease, cxr_lesion, cxr_triage, registry
+from app.ai import specialist as sp
 from app.core.config import get_settings
 from app.pipeline.context import Context, SeriesData
 from app.schemas.analysis import (
@@ -31,6 +33,7 @@ from app.schemas.analysis import (
     ModelRun,
     Structure,
 )
+from app.services import abnormality_info
 
 LABEL_NAMES = {
     "Pleural_Thickening": "Pleural thickening",
@@ -181,6 +184,11 @@ def handle_cxr(ctx: Context) -> None:
     for mid in (cxr_lesion.MODEL_ID, cxr.CLS_ID, cxr.SEG_ID):
         if mid != cxr_lesion.MODEL_ID or cxr_lesion.available():
             ctx.add_limitations(mid)
+    if cxr_disease.available():
+        ctx.add_limitations(cxr_disease.MODEL_ID)
+        missing = [cxr_disease.CATEGORY[c][0] for c in cxr_disease.load_config().get("not_reported", {})]
+        if missing:
+            ctx.limitations.append(NOT_ASSESSED + ", ".join(m[0].lower() + m[1:] for m in missing) + ".")
 
 
 def _series(ctx: Context, s: SeriesData) -> None:
@@ -285,11 +293,39 @@ def _series(ctx: Context, s: SeriesData) -> None:
                 series_ids=[s.id],
             )
         )
-        _primary(ctx, s, lesion, scores, triage, right_lung, left_lung, lung_px, ps)
+        dscores = {}
+        if cxr_disease.available():
+            ctx.progress("chest disease assessment")
+            dscores, dstats = cxr_disease.assess(inp)
+            ctx.record_model(cxr_disease.MODEL_ID, dstats, [s.id])
+        else:
+            ctx.warnings.append("Chest disease model not installed; only the overall assessment was made.")
+        _primary(
+            ctx,
+            s,
+            lesion,
+            scores,
+            triage,
+            right_lung,
+            left_lung,
+            lung_px,
+            ps,
+            dscores,
+            (anat_id, label_full, targets, ctr),
+        )
     elif lesion:
         ctx.warnings.append("Chest radiograph triage model not installed; no overall assessment was made.")
 
-    if ctr and ctr["ctr"] > 0.5 and view == "PA" and (triage is None or triage["category"] != "normal"):
+    cardiomegaly = any(
+        f.label == cxr_disease.CATEGORY["cardiomegaly"][0] and f.status == "suspected" for f in ctx.findings
+    )
+    if (
+        ctr
+        and ctr["ctr"] > 0.5
+        and view == "PA"
+        and not cardiomegaly
+        and (triage is None or triage["category"] != "normal")
+    ):
         _cardiac(ctx, s, anat_id, label_full, targets, ctr)
 
     _secondary(ctx, s, inp, scores)
@@ -400,58 +436,87 @@ def _structures(ctx, s, anat_id, label_full, targets, lung_px, ps) -> None:
 # ----------------------------------------------------------------------------- primary findings
 
 TB_INFO = "cxr:tb_pattern"
-CONS_INFO = "cxr:Consolidation / infiltrate"
+# prefix of the limitation naming the evaluated categories that are not reported (shown by Disease Diagnosis)
+NOT_ASSESSED = "Not assessed - accuracy below MedVision's reporting standard in the NIH evaluation: "
 
 
-def _primary(ctx, s, lesion, scores, triage, right_lung, left_lung, lung_px, ps) -> None:
+def _primary(ctx, s, lesion, scores, triage, right_lung, left_lung, lung_px, ps, dscores, anat) -> None:
     """Overall assessment and the findings it supports.
 
-    normal        -> no abnormality reported (single-model outputs are not shown as findings);
-    indeterminate -> one indeterminate finding; segmented regions shown as areas of possible abnormality;
-    abnormal      -> airspace consolidation and/or TB-pattern labels when their validated rules hold, otherwise a
-                     non-specific abnormal finding; segmented lesion regions are its localised evidence.
+    * Disease layer (ai/cxr_disease): each category whose validated operating point is reached (and, under the
+      gated policy, only when the triage is not normal) becomes its own finding.
+    * Overall assessment (same rule as the evaluation): abnormal if a disease is reported or the triage is abnormal;
+      normal only if the triage is normal and nothing is reported; otherwise indeterminate.
+    * The tuberculosis-pattern label keeps its validated rule (abnormal film, TB head positive, no consolidation)
+      and describes TB-like features only - never a tuberculosis diagnosis.
+    * Image overlays: the heart outline for cardiomegaly and lesion-model regions for the other categories, only
+      where the evaluation against NIH expert boxes showed they mark the abnormal region (config ``overlay``).
     """
     cfg, out = lesion["cfg"], lesion["out"]
-    tc = cxr_triage.load_config()
     cat = triage["category"]
     head = out["probability"] >= cfg["decision_threshold"]
-    consolidation = cat == "abnormal" and scores["Consolidation"] >= tc["pneumonia_consolidation_cut"]
-    tb = cat == "abnormal" and head and not consolidation
+    dcfg = cxr_disease.load_config() if dscores else {"categories": {}, "overlay": {}}
+    diseases = cxr_disease.reported(dscores, cat) if dscores else []
+    overall = "abnormal" if diseases or cat == "abnormal" else cat
+    # pneumonia-pattern rule of the triage (validated paediatric pneumonia vs adult TB). It only keeps the TB label off
+    # consolidation films: as a finding of its own it fails the NIH evaluation (specificity 42% against NIH
+    # consolidation / pneumonia labels), so it is never shown.
+    consolidation = "consolidation" not in diseases and (
+        cat == "abnormal"
+        and scores["Consolidation"] >= cxr_triage.load_config()["pneumonia_consolidation_cut"]
+    )
+    tb = cat == "abnormal" and head and not consolidation and "consolidation" not in diseases
+    names = [cxr_disease.CATEGORY[d][0] for d in diseases] + (
+        ["tuberculosis-pattern abnormality"] if tb else []
+    )
     ctx.assessment = Assessment(
-        category=cat,
+        category=overall,
         probability=triage["probability"],
         model_id=cxr_triage.MODEL_ID,
         summary={
             "normal": "No radiographic abnormality identified.",
             "indeterminate": "Indeterminate: borderline features without a definite abnormality.",
-            "abnormal": "Abnormal chest radiograph.",
-        }[cat],
+            "abnormal": ("Abnormal chest radiograph: " + "; ".join(n[0].lower() + n[1:] for n in names) + ".")
+            if names
+            else "Abnormal chest radiograph without a specific disease pattern.",
+        }[overall],
         basis=_triage_validation(),
     )
     validation = _triage_validation()
 
-    if cat == "normal":
-        for label, info in (
-            ("Airspace consolidation", CONS_INFO),
-            ("Tuberculosis-pattern abnormality", TB_INFO),
-        ):
-            ctx.findings.append(
-                Finding(
-                    id=ctx.next_id("F"),
-                    label=label,
-                    category="pathology",
-                    status="not_detected",
-                    model_id=cxr_triage.MODEL_ID,
-                    series_id=s.id,
-                    description="The chest radiograph assessment found no abnormality.",
-                    validation=validation,
-                    info_key=info,
-                    primary=True,
-                )
+    def not_detected(label: str, info: str, model_id: str, val: str) -> None:
+        ctx.findings.append(
+            Finding(
+                id=ctx.next_id("F"),
+                label=label,
+                category="pathology",
+                status="not_detected",
+                model_id=model_id,
+                series_id=s.id,
+                description="Not identified by the chest radiograph analysis.",
+                validation=val,
+                info_key=info,
+                primary=True,
             )
+        )
+
+    def negatives() -> None:
+        for c in dcfg["categories"]:
+            if c not in diseases:
+                not_detected(
+                    cxr_disease.CATEGORY[c][0],
+                    f"cxr:disease:{c}",
+                    cxr_disease.MODEL_ID,
+                    cxr_disease.validation_text(c),
+                )
+        if not tb:
+            not_detected("Tuberculosis-pattern abnormality", TB_INFO, cxr_triage.MODEL_ID, validation)
+
+    if overall == "normal":
+        negatives()
         return
 
-    if cat == "indeterminate":
+    if overall == "indeterminate":
         fid = ctx.next_id("F")
         abns = _regions(ctx, s, lesion, fid, right_lung, left_lung, lung_px, ps, possible=True)
         ctx.findings.append(
@@ -468,7 +533,8 @@ def _primary(ctx, s, lesion, scores, triage, right_lung, left_lung, lung_px, ps)
                 localization_ids=[abns[0].localization_id] if abns else [],
                 location="; ".join(sorted({a.location for a in abns})),
                 localization_note="" if abns else "No specific region could be outlined.",
-                description="Borderline features: the image is neither clearly normal nor clearly abnormal. "
+                description="Borderline features: the image is neither clearly normal nor clearly abnormal, and no "
+                "specific disease reached its validated threshold. "
                 + (
                     "Areas of possible abnormality are outlined."
                     if abns
@@ -481,38 +547,85 @@ def _primary(ctx, s, lesion, scores, triage, right_lung, left_lung, lung_px, ps)
                 primary=True,
             )
         )
+        negatives()
         return
 
-    labels = []
-    if consolidation:
-        labels.append(("Airspace consolidation", CONS_INFO))
-    if tb:
-        labels.append(("Tuberculosis-pattern abnormality", TB_INFO))
-    if not labels:
-        labels.append(
-            (
-                "Abnormal chest radiograph" if not lesion["regions"] else "Focal lung abnormality",
-                "cxr:abnormal",
+    regions_used = False
+    for d in diseases:
+        label, compartment, urgency = cxr_disease.CATEGORY[d]
+        fid = ctx.next_id("F")
+        abns: list[Abnormality] = []
+        if localiser_validated(d):  # radiologist-annotated outlines (ChestX-Det): the region of this finding
+            abns = _localised(ctx, s, d, fid, right_lung, left_lung, lung_px, ps)
+        if not abns and dcfg["overlay"].get(
+            d
+        ):  # no localiser region: the configured validated outline, if any
+            if d == "cardiomegaly" and anat is not None:
+                abns = [_heart_region(ctx, s, fid, anat)]
+            elif d != "cardiomegaly" and not regions_used and lesion["regions"]:
+                abns = _regions(ctx, s, lesion, fid, right_lung, left_lung, lung_px, ps)
+                regions_used = bool(abns)
+        located = "; ".join(sorted({a.location for a in abns if a.location}))
+        info = abnormality_info.get(f"cxr:disease:{d}") or {}
+        ctx.findings.append(
+            Finding(
+                id=fid,
+                label=label,
+                category="pathology",
+                status="suspected",
+                score=round(dscores[d], 4),
+                threshold=dcfg["categories"][d]["threshold"],
+                score_semantics="Classifier output for this finding; threshold chosen on NIH validation patients ("
+                + dcfg["categories"][d].get("rule", "maximum F1 with specificity >= 90%")
+                + "). Not a calibrated probability.",
+                model_id=cxr_disease.MODEL_ID,
+                series_id=s.id,
+                abnormality_ids=[a.id for a in abns],
+                localization_ids=sorted({a.localization_id for a in abns}),
+                location=located or compartment,
+                location_basis="Outlined on the image"
+                if abns
+                else "Anatomical compartment of this finding type; "
+                "the side was not determined from the image",
+                localization_note=""
+                if abns
+                else "This finding comes from the whole-image classification; it was "
+                "not localised reliably enough to outline a region.",
+                description=info.get("significance", ""),
+                urgency=urgency,
+                urgency_basis={
+                    "urgent": "This finding type can need prompt treatment: immediate clinician review is advised.",
+                    "follow_up": "Clinical assessment and follow-up are needed.",
+                    "routine": "Correlate clinically.",
+                }[urgency],
+                validation=cxr_disease.validation_text(d),
+                info_key=f"cxr:disease:{d}",
+                primary=True,
             )
         )
-    for k, (label, info) in enumerate(labels):
+    patterns = ["Tuberculosis-pattern abnormality"] if tb else []
+    if not patterns and not diseases:
+        patterns = ["Focal lung abnormality" if lesion["regions"] else "Abnormal chest radiograph"]
+    lesion_evidence: list[Abnormality] = []
+    for label in patterns:
         fid = ctx.next_id("F")
-        abns = _regions(ctx, s, lesion, fid, right_lung, left_lung, lung_px, ps) if k == 0 else []
-        if k > 0:  # regions belong to the first finding; later findings reference the same evidence
-            abns = [a for a in ctx.abnormalities if a.finding_id == ctx.findings[-1].id]
+        if not regions_used:
+            abns = _regions(ctx, s, lesion, fid, right_lung, left_lung, lung_px, ps)
+            regions_used, lesion_evidence = bool(abns), abns
+        else:  # a later pattern finding references the same lesion evidence
+            abns = lesion_evidence
         if label == "Focal lung abnormality" and not abns:  # every region failed the plausibility check
             label = "Abnormal chest radiograph"
         desc = {
-            "Airspace consolidation": "Increased opacity of the lung airspaces, most often due to infection "
-            "(bacterial or viral pneumonia); oedema, haemorrhage and other causes can look similar.",
             "Tuberculosis-pattern abnormality": "The pattern of abnormality resembles pulmonary tuberculosis "
-            "(e.g. upper-zone opacities, nodules, cavitation or fibrotic change).",
-            "Focal lung abnormality": "A localised abnormal area in the lung without a specific pattern.",
-            "Abnormal chest radiograph": "The radiograph is abnormal overall, but no specific finding could be "
-            "outlined.",
+            "(e.g. upper-zone opacities, nodules, cavitation or fibrotic change). A radiograph cannot "
+            "diagnose tuberculosis: microbiological testing is needed.",
+            "Focal lung abnormality": "A localised abnormal area in the lung without a specific disease "
+            "pattern reaching its validated threshold.",
+            "Abnormal chest radiograph": "The radiograph is abnormal overall, but no specific disease reached "
+            "its validated threshold and no single region could be outlined.",
         }[label]
-        if label == "Airspace consolidation" and head:
-            desc += " Some features also overlap with tuberculosis, which should be considered where clinically relevant."
+        suspect_tb = label == "Tuberculosis-pattern abnormality"
         ctx.findings.append(
             Finding(
                 id=fid,
@@ -533,32 +646,148 @@ def _primary(ctx, s, lesion, scores, triage, right_lung, left_lung, lung_px, ps)
                 urgency="follow_up",
                 urgency_basis="Clinical assessment is needed"
                 + (
-                    "; microbiological testing (e.g. rapid molecular test) if tuberculosis is suspected."
-                    if label == "Tuberculosis-pattern abnormality" or head
+                    "; microbiological testing (e.g. rapid molecular test) for tuberculosis."
+                    if suspect_tb
                     else "."
                 ),
                 validation=validation,
-                info_key=info,
+                info_key=TB_INFO if suspect_tb else "cxr:abnormal",
                 primary=True,
             )
         )
-    shown = {lab for lab, _ in labels}
-    for label, info in (("Airspace consolidation", CONS_INFO), ("Tuberculosis-pattern abnormality", TB_INFO)):
-        if label not in shown:
-            ctx.findings.append(
-                Finding(
-                    id=ctx.next_id("F"),
-                    label=label,
-                    category="pathology",
-                    status="not_detected",
-                    model_id=cxr_triage.MODEL_ID,
-                    series_id=s.id,
-                    description="Not identified by the chest radiograph assessment.",
-                    validation=validation,
-                    info_key=info,
-                    primary=True,
+    negatives()
+
+
+# ----------------------------------------------------------------------------------------------- localiser
+
+LOCALISER = "cxr_lesion_segment_v1"  # ChestX-Det lesion segmentation (app.ai.specialist, multi-class)
+MIN_LOC_DETECTED = (
+    0.5  # pre-specified: outline a category only if the localiser found >= 50% of expert lesions
+)
+
+
+def localiser_validated(cat: str) -> bool:
+    if not sp.available(LOCALISER):
+        return False
+    pc = ((sp.load_config(LOCALISER).get("validation") or {}).get("test") or {}).get("per_class", {}).get(cat)
+    return bool(pc and (pc.get("lesion_detected_rate") or 0) >= MIN_LOC_DETECTED)
+
+
+def _localised(ctx, s, cat, fid, right_lung, left_lung, lung_px, ps) -> list[Abnormality]:
+    """Regions of one finding from the ChestX-Det localiser (computed once per radiograph)."""
+    cfg = sp.load_config(LOCALISER)
+    cache = ctx.cache.setdefault("cxr_localiser", {})
+    if s.id not in cache:
+        ctx.progress("finding localisation")
+        maps, stats = sp.segment(LOCALISER, s.display if s.display is not None else s.image)
+        ctx.record_model(cfg["id"], stats, [s.id])
+        ctx.add_limitations(cfg["id"])
+        cache[s.id] = maps
+    prob = cache[s.id][cfg["classes"].index(cat)]
+    mask = prob >= sp.pixel_threshold(cfg, cat)
+    lab, n = ndimage.label(mask)
+    if not n:
+        return []
+    sizes = ndimage.sum(mask, lab, range(1, n + 1))
+    keep = [
+        i + 1
+        for i in np.argsort(sizes)[::-1]
+        if sizes[i] >= cfg.get("min_region_fraction", 0.002) * mask.size
+    ][:4]
+    if not keep:
+        return []
+    label_map = np.zeros(mask.shape, np.uint8)
+    for k, i in enumerate(keep, 1):
+        label_map[lab == i] = k
+    name = cxr_disease.CATEGORY[cat][0]
+    lid = ctx.next_id("L")
+    ctx.localizations.append(
+        Localization(
+            id=lid,
+            series_id=s.id,
+            kind="mask",
+            source="segmentation",
+            label=f"{name} region",
+            model_id=cfg["id"],
+            storage_key=ctx.store_array(f"{s.id}-{cat}-region", mask=label_map),
+            labels={str(k): f"{k}: {name}" for k in range(1, len(keep) + 1)},
+            colors={str(k): "#f97316" for k in range(1, len(keep) + 1)},
+            description="Region outlined by the MedVision chest finding localiser (trained on radiologist outlines, "
+            "ChestX-Det).",
+        )
+    )
+    img8 = cxr_lesion.to_uint8(s.image, s.display)
+    # an enlarged heart is described by its width relative to the chest, not by lung-lesion area or opacity
+    heart = cat == "cardiomegaly"
+    ctr = next((m.value for m in ctx.measurements if m.name == "Cardiothoracic ratio"), None)
+    out = []
+    for k in range(1, len(keep) + 1):
+        m = label_map == k
+        side, zone = _side_and_zone(m, right_lung, left_lung)
+        look, look_metrics = appearance(m, img8, right_lung | left_lung, ps)
+        ys, xs = np.nonzero(m)
+        area_lung = lung_px.get(side, lung_px["right lung"] + lung_px["left lung"])
+        out.append(
+            Abnormality(
+                id=ctx.next_id("A"),
+                finding_id=fid,
+                label=name,
+                series_id=s.id,
+                model_id=cfg["id"],
+                source="segmentation",
+                localization_id=lid,
+                mask_value=k,
+                box=[float(xs.min()), float(ys.min()), float(xs.max() + 1), float(ys.max() + 1)],
+                location=f"{side}, {zone}"
+                if zone and cat != "cardiomegaly"
+                else ("cardiac silhouette" if cat == "cardiomegaly" else side),
+                location_basis="Region centroid relative to the lung segmentation (zones = thirds of the segmented "
+                "lung height).",
+                size=(
+                    f"cardiothoracic ratio {ctr:.2f} (conventional upper limit 0.50 on a PA film)"
+                    if ctr
+                    else ""
                 )
+                if heart
+                else _area_text(int(m.sum()), ps, area_lung),
+                metrics={
+                    "area_px": float(m.sum()),
+                    **({"area_cm2": round(float(m.sum()) * ps[0] * ps[1] / 100, 2)} if ps else {}),
+                    **look_metrics,
+                },
+                characteristics="" if heart else look,
+                score=round(float(prob[m].mean()), 3),
+                description=f"Outlined {name.lower()} region (mean pixel probability {float(prob[m].mean()):.2f}).",
+                info_key=f"cxr:disease:{cat}",
             )
+        )
+    ctx.abnormalities.extend(out)
+    return out
+
+
+def _heart_region(ctx, s, fid, anat) -> Abnormality:
+    anat_id, label_full, targets, _ = anat
+    aid = ctx.next_id("A")
+    heart_val = targets.index("Heart") + 1
+    ys, xs = np.nonzero(label_full == heart_val)
+    region = Abnormality(
+        id=aid,
+        finding_id=fid,
+        label="Cardiac silhouette",
+        series_id=s.id,
+        model_id=cxr.SEG_ID,
+        source="segmentation",
+        localization_id=anat_id,
+        mask_value=heart_val,
+        box=[float(xs.min()), float(ys.min()), float(xs.max() + 1), float(ys.max() + 1)] if len(xs) else None,
+        location="cardiac silhouette (mediastinum)",
+        location_basis="PSPNet heart segmentation",
+        description="Heart outline from the anatomy segmentation (the cardiothoracic ratio is listed under "
+        "measurements; it is reliable only on PA films).",
+        info_key="cxr:heart_silhouette",
+    )
+    ctx.abnormalities.append(region)
+    return region
 
 
 def _triage_validation() -> str:

@@ -50,7 +50,7 @@ dependencies = [
 ]
 
 [dependency-groups]
-dev = ["pytest>=8.3", "scikit-learn>=1.5", "ruff>=0.8", "h5py>=3.11"]  # evaluation metrics; h5py reads the Figshare MRI set
+dev = ["pytest>=8.3", "scikit-learn>=1.5", "ruff>=0.8", "h5py>=3.11", "pyarrow>=17"]  # evaluation metrics; h5py reads the Figshare MRI set, pyarrow the parquet-hosted datasets
 
 [tool.uv]
 package = false

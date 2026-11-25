@@ -46,7 +46,7 @@ class Measurement(BaseModel):
 class Finding(BaseModel):
     id: str
     label: str
-    category: Literal["pathology", "anatomy", "density", "tissue"]
+    category: Literal["pathology", "anatomy", "density", "tissue", "cell"]
     status: FindingStatus
     score: float | None = None
     threshold: float | None = None
@@ -139,6 +139,7 @@ class Structure(BaseModel):
 
 class AnalysisResult(BaseModel):
     pipeline_version: str
+    route: str = ""  # diagnostic workflow (pipeline.routing): modality, body part and specimen decide it
     modality: ModalityAssessment
     supported: bool
     unsupported_reason: str = ""
@@ -153,6 +154,9 @@ class AnalysisResult(BaseModel):
     warnings: list[str] = []
     assessment: Assessment | None = None
     structures: list[Structure] = []
+    structures_note: str = (
+        ""  # why no structure is outlined for this image (no reliable method / nothing found)
+    )
     observations: list[str] = []  # plain-language imaging observations derived from measured outputs
     quality_report: list[dict] = []  # [{aspect, rating: good|acceptable|limited, text}] for this image
     description: str = ""  # general visual description (vision-language model; non-diagnostic)

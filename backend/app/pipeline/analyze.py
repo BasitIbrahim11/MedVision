@@ -14,14 +14,13 @@ from app.core.config import get_settings
 from app.core.db import session_scope
 from app.db_models import Analysis, Study
 from app.imaging import render
-from app.pipeline import image_quality, observations
+from app.pipeline import anatomy, image_quality, observations, routing
 from app.pipeline.context import Context, SeriesData
-from app.pipeline.handlers import HANDLERS
 from app.schemas.analysis import AnalysisResult, ModalityAssessment
 from app.services import jobs, storage
 
 log = logging.getLogger("medvision.pipeline")
-PIPELINE_VERSION = "1.3.3"
+PIPELINE_VERSION = "1.6.0"
 NONMEDICAL_REFUSE = 0.5
 
 GENERAL_LIMITATIONS = [
@@ -100,18 +99,21 @@ def analyze(ctx: Context, study: Study) -> AnalysisResult:
     elif not assessment.clip_agrees:
         ctx.warnings.extend(assessment.notes)
 
-    handler = HANDLERS.get(study.modality)
+    route, reason = routing.resolve(study.modality, study.body_part, study.specimen)
+    handler = routing.runner(route)
     if not ctx.unsupported_reason:
         if handler is None:
             name = MODALITY_SUPPORT.get(study.modality, {}).get("name", study.modality)
             ctx.unsupported_reason = (
-                f"No disease-detection model for {name} is installed, so no diagnostic findings are reported. "
-                "The image is described from its measured properties only."
-            )
+                reason
+                or f"No disease-detection model for {name} is installed, so no diagnostic findings are reported."
+            ) + " The image is described from its measured properties only."
         else:
             handler(ctx)
     if ctx.unsupported_reason:
         supported = False
+    ctx.progress("anatomical structures")
+    anatomy.add_structures(ctx)
     ctx.progress("assembling evidence")
     ctx.build_image_evidence()
     obs = observations.build(ctx, supported)
@@ -119,6 +121,7 @@ def analyze(ctx: Context, study: Study) -> AnalysisResult:
     quality = {s.id: s.meta.get("_quality", {}) for s in ctx.series}
     return AnalysisResult(
         pipeline_version=PIPELINE_VERSION,
+        route=route,
         modality=assessment,
         supported=supported,
         unsupported_reason=ctx.unsupported_reason,
@@ -133,6 +136,7 @@ def analyze(ctx: Context, study: Study) -> AnalysisResult:
         warnings=ctx.warnings,
         assessment=overall,
         structures=ctx.structures,
+        structures_note=ctx.structures_note,
         observations=obs,
         quality_report=image_quality.report(ctx),
     )
@@ -143,7 +147,7 @@ def run_analysis(analysis_id: str, force: bool = False) -> None:
     t0 = time.perf_counter()
     with session_scope() as db:
         a = db.get(Analysis, analysis_id)
-        if a is None:
+        if a is None or a.status == "completed":  # idempotent: a batch may already have run this analysis
             return
         a.status, a.progress = "running", "loading images"
         db.commit()
@@ -158,6 +162,8 @@ def run_analysis(analysis_id: str, force: bool = False) -> None:
                 study_id=study.id,
                 modality=study.modality,
                 series=series,
+                body_part=study.body_part,
+                specimen=study.specimen,
                 force=force,
             )
 

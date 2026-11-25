@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, model_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
 
 Detail = Literal["short", "balanced", "detailed"]
 
@@ -23,17 +23,69 @@ class UserOut(ORM):
     preferences: dict
     created_at: datetime
     last_login_at: datetime | None
+    must_change_password: bool = False
+    pending_approval: bool = False
+    role_label: str = ""
+    permissions: list[str] = []  # effective permissions: role defaults + grants - revocations
+    overrides: dict = {"grant": [], "revoke": []}  # individual differences from the role defaults
+    custom_permissions: bool = False  # True when the user has individual overrides
+
+    @model_validator(mode="before")
+    @classmethod
+    def _effective(cls, data):
+        """From a User row: effective permissions, individual overrides and the role's display name."""
+        from app.core.security import ROLES, normalise_overrides, permissions_of
+        from app.db_models import User
+
+        if not isinstance(data, User):
+            return data
+        keys = ("id", "email", "full_name", "role", "is_active", "preferences", "created_at", "last_login_at")
+        overrides = (
+            normalise_overrides(data.permissions, data.role)
+            if data.role != "admin"
+            else {"grant": [], "revoke": []}
+        )
+        return {
+            **{k: getattr(data, k) for k in keys},
+            "must_change_password": bool(data.must_change_password),
+            "pending_approval": bool(data.pending_approval),
+            "role_label": ROLES.get(data.role, {}).get("label", data.role),
+            "permissions": sorted(permissions_of(data)),
+            "overrides": overrides,
+            "custom_permissions": bool(overrides["grant"] or overrides["revoke"]),
+        }
+
+
+def _strong(pw: str) -> str:
+    if not (any(c.isalpha() for c in pw) and any(c.isdigit() for c in pw)):
+        raise ValueError("Password must contain at least one letter and one number")
+    return pw
 
 
 class RegisterIn(BaseModel):
     email: EmailStr
-    full_name: str = Field(min_length=1, max_length=255)
+    full_name: str = Field(min_length=2, max_length=255)
     password: str = Field(min_length=10, max_length=256)
+
+    @field_validator("full_name")
+    @classmethod
+    def _name(cls, v: str) -> str:
+        v = " ".join(v.split())
+        if len(v) < 2:
+            raise ValueError("Enter your full name")
+        return v
+
+    @field_validator("password")
+    @classmethod
+    def _pw(cls, v: str) -> str:
+        return _strong(v)
 
 
 class LoginIn(BaseModel):
     email: EmailStr
     password: str
+    # False: the sign-in cookie lasts until the browser closes (the token's own lifetime is unchanged either way)
+    remember: bool = True
 
 
 class ProfileIn(BaseModel):
@@ -45,10 +97,56 @@ class PasswordIn(BaseModel):
     current_password: str
     new_password: str = Field(min_length=10, max_length=256)
 
+    @field_validator("new_password")
+    @classmethod
+    def _pw(cls, v: str) -> str:
+        return _strong(v)
 
-class RoleIn(BaseModel):
-    role: Literal["admin", "clinician", "researcher"] | None = None
-    is_active: bool | None = None
+
+Role = Literal["admin", "manager", "standard", "readonly"]
+
+
+class AdminUserCreate(BaseModel):
+    email: EmailStr
+    full_name: str = Field(min_length=1, max_length=255)
+    role: Role = "standard"
+
+
+class AdminUserPatch(BaseModel):
+    """Editing an account: name, e-mail and role only. Activation, access reset and permissions have their own
+    endpoints (and screens)."""
+
+    model_config = ConfigDict(extra="forbid")
+    email: EmailStr | None = None
+    full_name: str | None = Field(None, min_length=1, max_length=255)
+    role: Role | None = None
+
+
+class ActivationIn(BaseModel):
+    is_active: bool
+    role: Role | None = None  # approving a self-registered account may set its role at the same time
+
+
+class SharesIn(BaseModel):
+    """Records explicitly shared with a user (replaces the current set)."""
+
+    studies: list[str] = Field(default_factory=list, max_length=2000)
+    comparisons: list[str] = Field(default_factory=list, max_length=2000)
+
+
+class PermissionOverridesIn(BaseModel):
+    """Individual differences from the role defaults."""
+
+    grant: list[str] = Field(default_factory=list, max_length=64)
+    revoke: list[str] = Field(default_factory=list, max_length=64)
+
+
+class TemporaryAccess(BaseModel):
+    """Returned once when an administrator creates an account or resets access: the temporary password is never
+    stored in clear and the user must replace it at first sign-in."""
+
+    user: UserOut
+    temporary_password: str
 
 
 class SeriesOut(ORM):
@@ -73,11 +171,23 @@ class StudyOut(ORM):
     modality: str
     modality_source: str
     body_part: str
+    specimen: str = ""
     acquired_on: str
     notes: str
     created_at: datetime
     series: list[SeriesOut]
     warnings: list[str] = []
+    # latest analysis of the study (list view): none | queued | running | completed | failed
+    analysis_status: str = "none"
+    # diagnostic workflow for this study's modality / body part / specimen and whether its models are installed
+    diagnosis: dict = {}
+
+    @model_validator(mode="after")
+    def _diagnostic_support(self) -> StudyOut:
+        from app.pipeline.routing import support
+
+        self.diagnosis = support(self.modality, self.body_part, self.specimen)
+        return self
 
 
 class StudyPatch(BaseModel):
@@ -88,6 +198,7 @@ class StudyPatch(BaseModel):
     acquired_on: str | None = Field(None, max_length=32)
     notes: str | None = Field(None, max_length=4000)
     body_part: str | None = Field(None, max_length=64)
+    specimen: str | None = Field(None, max_length=64)
     modality: str | None = Field(None, max_length=16)
     series_labels: dict[str, str] | None = None
 
@@ -130,6 +241,8 @@ class AnalysisSummary(ORM):
     n_suspected: int = 0
     n_urgent: int = 0
     supported: bool | None = None
+    assessment: str | None = None  # normal | abnormal | indeterminate (Disease Diagnosis outcome)
+    positive_findings: list[str] = []  # clinical names of the positive findings (Disease Diagnosis History)
 
 
 class ReviewIn(BaseModel):
@@ -151,6 +264,10 @@ class ReportOut(ORM):
     error: str
     content: dict
     created_at: datetime
+    # list views: the study the report belongs to
+    study_id: str | None = None
+    study_title: str = ""
+    modality: str = ""
 
 
 class AskIn(BaseModel):
@@ -185,11 +302,13 @@ class ConversationOut(ORM):
 
 class CompareIn(BaseModel):
     analysis_ids: list[str] = Field(min_length=2, max_length=6)
+    detail: Detail = "balanced"
 
 
 class ComparisonOut(ORM):
     id: str
     analysis_ids: list
+    detail: str = "balanced"
     status: str
     error: str
     result: dict
@@ -221,6 +340,10 @@ class TreatmentOut(ORM):
     reviewed_at: datetime | None
     review_note: str
     created_at: datetime
+    # list views: the study the summary belongs to
+    study_id: str | None = None
+    study_title: str = ""
+    modality: str = ""
 
 
 class IngestIn(BaseModel):

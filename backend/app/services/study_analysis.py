@@ -29,16 +29,23 @@ def _rows(db: Session, study_id: str) -> list[Analysis]:
 
 
 def is_current(a: Analysis, study: Study | None = None) -> bool:
-    """Completed with the running pipeline version (and, given the study, for its current modality - a modality
-    corrected in the Image Library makes earlier analyses outdated)."""
+    """Completed with the running pipeline version (and, given the study, for its current modality and diagnostic
+    workflow - a modality, body part or specimen corrected in the Image Library makes earlier analyses outdated)."""
+    from app.pipeline import routing
+
     r = a.result or {}
     if a.status != "completed" or r.get("pipeline_version") != pipeline_version():
         return False
-    return study is None or (r.get("modality") or {}).get("resolved", study.modality) == study.modality
+    if study is None:
+        return True
+    if (r.get("modality") or {}).get("resolved", study.modality) != study.modality:
+        return False
+    return r.get("route", "") == routing.resolve(study.modality, study.body_part, study.specimen)[0]
 
 
-def ensure(db: Session, study: Study) -> tuple[Analysis, bool]:
-    """(analysis, started): the current analysis, else the one in progress, else a newly queued one."""
+def ensure(db: Session, study: Study, *, may_start: bool = True) -> tuple[Analysis | None, bool]:
+    """(analysis, started): the current analysis, else the one in progress, else a newly queued one. With
+    ``may_start=False`` (a user without the analysis.run permission) nothing new is started: (None, False)."""
     rows = _rows(db, study.id)
     done = next((a for a in rows if is_current(a, study)), None)
     if done:
@@ -46,6 +53,8 @@ def ensure(db: Session, study: Study) -> tuple[Analysis, bool]:
     pending = next((a for a in rows if a.status in ("queued", "running")), None)
     if pending:
         return pending, False
+    if not may_start:
+        return None, False
     a = Analysis(study_id=study.id, owner_id=study.owner_id)
     db.add(a)
     db.commit()

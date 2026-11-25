@@ -4,15 +4,23 @@ export class ApiError extends Error {
   constructor(
     public status: number,
     message: string,
+    /** machine-readable reason when the API gives one (e.g. "invalid_password", "user_not_registered") */
+    public code?: string,
   ) {
     super(message);
   }
+}
+
+function detailCode(body: unknown): string | undefined {
+  const d = body && typeof body === "object" && "detail" in body ? (body as { detail: unknown }).detail : null;
+  return d && typeof d === "object" && !Array.isArray(d) && "code" in d ? String((d as { code: unknown }).code) : undefined;
 }
 
 function detailMessage(body: unknown, fallback: string): string {
   if (body && typeof body === "object" && "detail" in body) {
     const d = (body as { detail: unknown }).detail;
     if (typeof d === "string") return d;
+    if (d && typeof d === "object" && !Array.isArray(d) && "message" in d) return String((d as { message: unknown }).message);
     if (Array.isArray(d))
       return d
         .map((e) => (typeof e === "object" && e && "msg" in e ? String((e as { msg: string }).msg) : String(e)))
@@ -59,7 +67,7 @@ export async function api<T>(path: string, init: RequestInit & { json?: unknown 
     } catch {
       /* non-JSON error */
     }
-    throw new ApiError(res.status, detailMessage(body, `${res.status} ${res.statusText}`));
+    throw new ApiError(res.status, detailMessage(body, `${res.status} ${res.statusText}`), detailCode(body));
   }
   if (res.status === 204) return undefined as T;
   return (await res.json()) as T;

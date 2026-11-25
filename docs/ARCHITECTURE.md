@@ -62,7 +62,7 @@ MedVision presents one assistant; the three engines stay internal:
 |---|---|
 | `core/` | settings, DB session, JWT/argon2 security, chunked AES-GCM store, audit log |
 | `imaging/` | DICOM/NIfTI/raster decoding + de-identification (`io`), technical quality metrics, rendering (windowing, radiological orientation, overlays) |
-| `ai/` | one adapter per model (`cxr`, `cxr_lesion`, `ct_nodule`, `mri_brats`, `mammo_density`, `pathology`, `modality`), the GPU `manager`, and the `registry` of model cards |
+| `ai/` | one adapter per model (`cxr`, `cxr_lesion`, `cxr_triage`, `cxr_disease` (config-driven disease classifier: members, thresholds, policy and overlay permissions from `data/models/medvision/cxr_disease_v1.json`), `mri_tumor_2d`, `ct_nodule`, `mri_brats`, `mammo_density`, `pathology`, `modality`), the GPU `manager`, and the `registry` of model cards |
 | `pipeline/` | `analyze` (modality validation → handler → evidence), per-modality `handlers`, `registration` and `compare` |
 | `rag/` | embeddings, Qdrant store, PubMed / MedlinePlus / openFDA clients, evidence typing (`sources`), retrieval and sentence-level verification |
 | `llm/` | Ollama client |
@@ -81,7 +81,22 @@ MedVision presents one assistant; the three engines stay internal:
 2. **Analysis job** (`pipeline/analyze.py`)
    * BiomedCLIP zero-shot check of the declared modality and of non-medical content. Conflicts
      with a user declaration stop the analysis unless the user explicitly forces it.
-   * Routed by modality **and the data actually present**: chest radiographs → anatomy, lesion model, label
+   * Routed by `pipeline/routing.py` on **modality + body part + specimen type** (a workflow key such as
+     `MICRO:malaria`, `PATH:breast`, `US:breast`, stored with the result as `route`; correcting any of the three makes
+     earlier analyses outdated). `routing.py` is API-safe (no ML imports); the workflows run in the vision worker
+     (`pipeline/workflows.py`, radiology in `pipeline/handlers.py`). The same table generates the capability matrix
+     (`GET /api/capabilities`, Settings, docs/MODEL_CARDS.md).
+   * **Specialist models** (`ai/specialist.py`): one config-driven implementation for classification (timm
+     ConvNeXt), multi-class U-Net segmentation and Faster R-CNN detection; each model is `<stem>.json` + `<stem>.pt`
+     in `data/models/medvision`, written by `scripts/train_specialist.py` (task adapters in
+     `scripts/specialist_data.py`). Training, evaluation and inference share the preprocessing functions.
+     `pipeline/specialist.py` holds the clinical wording of every class key (disease / benign / normal, urgency,
+     reference text) and turns outputs into findings: temperature-scaled probabilities with a validated abstention
+     threshold (below it: "indeterminate"), outlined regions (segmentation) and counted, boxed cells (detection).
+   * Chest radiographs: anatomy, lesion model, label classifier, then the **triage** (normal / indeterminate /
+     abnormal) plus the NIH-trained disease classifier (`ai/cxr_disease.py`, newest `cxr_disease_v*.json`); a
+     finding is outlined by the ChestX-Det localiser only for categories that passed the localisation bar. Other
+     radiology routes: chest radiographs → anatomy, lesion model, label
      classifier, then the **triage** (normal / indeterminate / abnormal) that decides which disease-pattern labels
      may be shown; brain MRI with four co-registered sequences → BraTS 3D segmentation, any other MRI (single
      JPEG/PNG/DICOM slice or one volume) → the single-image brain model (`pipeline/mr_single.py`; volumes slice by
@@ -96,9 +111,35 @@ MedVision presents one assistant; the three engines stay internal:
      (one per localised region: localisation id + mask label value or box, location, size, metrics),
      `Measurement`s, `ModelRun`s with runtime and peak VRAM. Stage progress is published to the analysis row.
    * `GET /api/analyses/{id}` returns `result: null` until the job completes; `/diagnosis` assembles the
-     Diagnosis view; `/overlay/{loc}?value=k` renders a single labelled region.
+     Diagnosis view; `/overlay/{loc}?value=k` renders a single labelled region; `/label-boxes/{loc}?plane&index`
+     returns each label's bounding rectangle on one slice in the same display pixels (the Anatomical Structures
+     section anchors its name badges there, so a badge always sits on the drawn outline in any plane or slice).
    * `Context.build_image_evidence` turns positive findings into `IMG-n` evidence; Grad-CAM maps
      become separate *unverified* evidence items.
+
+## Batch processing
+
+`services/batch.py`, `api/routes/batches.py`, frontend `components/medvision/batch-panel.tsx` (Image Analysis "Run
+All Analyses", Imaging Reports "Generate Reports for Selected Studies", Disease Diagnosis "Run Disease Diagnosis for
+Selected Studies", Treatment "Generate All Treatment Summaries"). A batch is a persistent `batch_jobs` row with one
+`batch_items` row per study (queued / processing / completed / failed / skipped / cancelled + reason). The vision
+worker processes one item per RQ job and re-queues the next step, so interactive analyses run between items. Each
+item reuses the study's current analysis or runs it in-process with the study's own workflow; report and treatment
+items create their document on the llm queue (`batch_items.report_id` / `treatment_id`) and follow its status. A
+treatment item uses all positive findings of the current analysis; a study without one gets the stored "no
+abnormality" / "inconclusive" summary at once (nothing generated, no condition invented); studies without a
+diagnostic workflow are skipped with the reason; a completed summary of the current analysis at the same detail level
+is reused. Repeated requests return the running batch; studies already in another active batch are skipped; cancel
+stops queued items (the running one finishes); retry re-queues failed/cancelled items; the vision worker re-queues
+interrupted batches at start-up. Report and treatment batches carry an output depth (`short` / `balanced` /
+`detailed`, chosen in the dialog, stored in `batch_jobs.options` and on every report / summary); it changes the report
+sections and length and the treatment prompt's per-section length (`treatment.SECTION_LENGTH`), not only the token cap.
+
+In the browser the dialog follows the batch (polling survives network errors) and closes by itself only when the
+server reports a terminal state; a toast summarises completed / skipped / failed (failures: "Details" reopens the
+dialog with Retry). Each section page shows its own history below the workspace (`section-history.tsx`: Image
+Analysis, Disease Diagnosis, Imaging Reports, Treatment; newest first, "This study only" filter, link to the full
+history page); it refreshes whenever a study of the batch finishes, without navigation or reload.
 
 ## Evidence system
 
@@ -131,12 +172,30 @@ All AI text outputs share `schemas/evidence.py`:
   window (CPM 0.818, ≈ 9 GB peak) and falls back to 256×256×128 (CPM 0.772, ≈ 2 GB) on CUDA OOM or a busy
   card; the window used is stored with the result. Cached CUDA blocks are released after each volume.
 * Embeddings (bge-small) run on CPU.
+* The vision worker runs jobs in its own process (RQ `SimpleWorker`): loaded models stay cached between analyses and
+  batch items instead of being reloaded from disk for every job. LRU eviction and the idle thread
+  (`worker.release_idle_gpu`, 60 s without a vision job) park `nn.Module`s in CPU RAM (moved back in milliseconds) so
+  the card is returned to the LLM; wrappers with their own device state are dropped instead.
 
 ## Frontend (`frontend/src`)
 
-* `app/(app)/*` — Dashboard, Image Library, Image Analysis, Disease Diagnosis, Imaging Reports, Comparative
-  Analysis, Ask Medical AI, Treatment, Medical Knowledge, Analysis History, Account, Settings; `technical/[id]`
-  (administrators: raw outputs, models, quality, evidence and clinician review controls).
+* `app/(app)/*` — Dashboard, Image Library, Image Analysis, Disease Diagnosis, Imaging Reports (+ `all`), Findings
+  Review, Comparative Analysis (+ `history`), Ask Medical AI, Treatment (+ `summaries`), Medical Knowledge, Analysis
+  History, Urgent Studies (`urgent-studies`, from the dashboard tile and alert, and the Disease Diagnosis header), Image Analysis History (`analysis/history`,
+  stored analyses reopened via `/analysis?analysis=<id>` without re-running); Account (tabs Profile, User Management,
+  User Activity, Audit Logs, each shown only with its permission; `account/users/[id]` = permissions, record access
+  scope and shared records) and Settings (General, System & AI Infrastructure, AI Transparency) are reached from the
+  header's user menu (Account / Settings / Sign out). Back from a report, comparison or treatment summary opens a fresh
+  section page (`?fresh=1` → `useFreshWorkspace` clears remembered selections). Secondary pages carry a Back arrow (`PageHeader back=`).
+  `components/medvision/app-shell.tsx` holds one permission table that drives the sidebar and a route guard for direct
+  URLs; `data-table.tsx` + `usePersistentState` give the history tables search, filters and sorting that persist.
+* `app/(auth)/*` — Sign in and a separate Register an Account page. Registering continues to `/login?registered=1|pending` (success message, address prefilled from sessionStorage); the Sign In form validates the e-mail format first, then shows the API's failure code under the relevant field (*Invalid Email*, *User Not Registered* with a Register link, *Invalid Password*) or above the button (awaiting approval, deactivated, attempt limits, server errors, network failures); `ApiError.code` carries the code.
+* Image Analysis reads `GET /analyses/{id}/description` (`services/image_description.py`): modality, image
+  characteristics, quality, anatomy, anatomical measurements and outlines only. Disease names, abnormality outlines and
+  assessments are served only to Disease Diagnosis / Findings Review.
+* Settings > System & AI Infrastructure reads `GET /system/infrastructure`: NVML GPU metrics (in Docker measured by
+  the GPU-attached vision worker and published as a Redis heartbeat, `services/telemetry.py`), host CPU/RAM from
+  `/proc`, timed health checks of every service, RQ registries, Ollama `/api/ps`, recorded analysis and LLM latencies.
 * `app/(app)/error.tsx` — segment error boundary: a page exception renders an in-app "Try again" card instead of
   Next's root error screen (whose Reload/Back buttons reload the document and lose state).
 * `components/medvision/` — `StudyPicker` / `useSelectedStudy` / `useStudyAnalysis` (one study selector for every

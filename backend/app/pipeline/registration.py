@@ -20,8 +20,22 @@ def _ncc(a: np.ndarray, b: np.ndarray, mask: np.ndarray | None = None) -> float:
     return float((a * b).mean())
 
 
+def as_gray_2d(img: np.ndarray) -> np.ndarray:
+    """A single 2D grayscale plane from a stored 2D image: H x W, H x W x 1 or colour H x W x 3/4 (RGB(A) photographs
+    and screenshots of radiographs). Anything else (a volume) is rejected instead of being misread as colour."""
+    if img.ndim == 2:
+        return img
+    if img.ndim == 3 and img.shape[-1] == 1:
+        return img[..., 0]
+    if img.ndim == 3 and img.shape[-1] in (3, 4):
+        return img[..., :3].mean(-1)
+    raise ValueError(
+        f"2D registration needs a 2D image (H x W or H x W x RGB); got an array of shape {img.shape}"
+    )
+
+
 def _norm(img: np.ndarray) -> np.ndarray:
-    g = img.mean(-1) if img.ndim == 3 else img
+    g = as_gray_2d(img).astype(np.float32)
     lo, hi = np.percentile(g, [1, 99])
     return np.clip((g - lo) / max(hi - lo, 1e-6), 0, 1).astype(np.float32)
 
@@ -73,6 +87,12 @@ def register_2d(fixed: np.ndarray, moving: np.ndarray) -> dict:
 
 def to_sitk(vol: np.ndarray, affine: np.ndarray) -> sitk.Image:
     """Canonical RAS (I,J,K) array + RAS affine -> SimpleITK image in LPS physical space."""
+    if vol.ndim != 3 or affine.shape != (4, 4):
+        # a single 2D image (e.g. one MRI slice) cannot be rigidly registered in 3D: callers route 2D studies to
+        # register_2d; this guard turns a wrong route into a clear error instead of numpy's "axes don't match array"
+        raise ValueError(
+            f"3D registration needs a volume with a 4x4 affine; got an array of shape {vol.shape}"
+        )
     img = sitk.GetImageFromArray(np.ascontiguousarray(vol.transpose(2, 1, 0)).astype(np.float32))
     lps = np.diag([-1.0, -1.0, 1.0, 1.0]) @ affine
     spacing = np.linalg.norm(lps[:3, :3], axis=0)

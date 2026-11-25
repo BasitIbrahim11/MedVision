@@ -60,6 +60,15 @@ SECTIONS = [
     "Decisions for the treating clinician",
 ]
 TREATMENT_TOKENS = {"short": 1400, "balanced": 2000, "detailed": 2600}  # per half (six sections)
+# how much to write per section at each depth (the token budget above is only a ceiling)
+SECTION_LENGTH = {
+    "short": "1 short paragraph or 2-4 bullet points (about 40-80 words per section) with only the essential, "
+    "concrete information",
+    "balanced": "2-3 short paragraphs or 4-6 bullet points (about 80-150 words per section) with specific, concrete "
+    "information",
+    "detailed": "3-4 paragraphs or 6-10 bullet points (about 150-250 words per section) with comprehensive, specific "
+    "information including alternatives, nuances and exceptions",
+}
 MAX_SOURCES = 14  # literature / guideline items across all searches (keeps the prompt within the LLM context)
 # clinical finding name -> (condition, guideline retrieval query); other findings use their name
 TOPICS = {
@@ -96,6 +105,75 @@ TOPICS = {
         "lymph node metastasis",
         "breast cancer sentinel lymph node metastasis management guideline",
     ),
+    # specialist modalities (pipeline/specialist.py finding names; a count suffix " (...)" is ignored)
+    "Malaria parasite-infected red blood cell": ("malaria", "malaria diagnosis treatment WHO guideline"),
+    "Malaria parasite-infected red blood cells": ("malaria", "malaria diagnosis treatment WHO guideline"),
+    "Nucleated red blood cell": (
+        "nucleated red blood cells in peripheral blood",
+        "nucleated red blood cells peripheral blood significance evaluation",
+    ),
+    "Immature granulocyte": (
+        "immature granulocytes in peripheral blood",
+        "immature granulocytes peripheral blood sepsis evaluation",
+    ),
+    "Melanoma pattern": ("melanoma", "cutaneous melanoma diagnosis management guideline"),
+    "Basal cell carcinoma pattern": ("basal cell carcinoma", "basal cell carcinoma management guideline"),
+    "Actinic keratosis / intraepithelial carcinoma pattern": (
+        "actinic keratosis",
+        "actinic keratosis Bowen disease management guideline",
+    ),
+    "Choroidal neovascularisation": (
+        "neovascular age-related macular degeneration",
+        "neovascular age-related macular degeneration anti-VEGF guideline",
+    ),
+    "Diabetic macular oedema": ("diabetic macular oedema", "diabetic macular edema treatment guideline"),
+    "Drusen": (
+        "age-related macular degeneration",
+        "age-related macular degeneration drusen monitoring guideline",
+    ),
+    "Polyp": ("colorectal polyp", "colorectal polyp polypectomy surveillance guideline"),
+    "Dye-lifted polyp": ("colorectal polyp", "endoscopic mucosal resection colorectal polyp guideline"),
+    "Ulcerative colitis pattern": ("ulcerative colitis", "ulcerative colitis management guideline"),
+    "Oesophagitis": (
+        "reflux oesophagitis",
+        "erosive esophagitis gastroesophageal reflux management guideline",
+    ),
+    "Barrett's oesophagus pattern": (
+        "Barrett's oesophagus",
+        "Barrett esophagus surveillance management guideline",
+    ),
+    "Invasive ductal carcinoma": ("breast cancer", "early breast cancer diagnosis treatment guideline"),
+    "Invasive lobular carcinoma": ("breast cancer", "invasive lobular breast cancer treatment guideline"),
+    "Mucinous carcinoma": ("breast cancer", "early breast cancer diagnosis treatment guideline"),
+    "Papillary carcinoma": ("breast cancer", "papillary breast carcinoma management"),
+    "Phyllodes tumour": ("phyllodes tumour", "phyllodes tumor breast management guideline"),
+    "Malignant breast tumour pattern": ("breast cancer", "early breast cancer diagnosis treatment guideline"),
+    "Lung adenocarcinoma": (
+        "non-small cell lung cancer",
+        "non-small cell lung cancer adenocarcinoma treatment guideline",
+    ),
+    "Lung squamous cell carcinoma": (
+        "non-small cell lung cancer",
+        "squamous non-small cell lung cancer treatment guideline",
+    ),
+    "Colon adenocarcinoma": ("colorectal cancer", "colon cancer staging treatment guideline"),
+    "Breast mass suspicious for malignancy": (
+        "suspected breast cancer",
+        "breast mass ultrasound BI-RADS biopsy guideline",
+    ),
+    "Breast mass": ("breast mass", "mammography breast mass diagnostic workup BI-RADS guideline"),
+    "Suspected tracer-avid lesion": (
+        "FDG-avid lesion on PET",
+        "FDG PET/CT focal uptake evaluation biopsy staging guideline",
+    ),
+    "Calcification cluster": (
+        "breast calcifications",
+        "mammographic microcalcifications diagnostic workup biopsy guideline",
+    ),
+    "Benign-appearing breast mass": (
+        "benign breast mass",
+        "probably benign breast mass ultrasound follow-up guideline",
+    ),
 }
 MED_LINE = re.compile(r"^\s*MEDICATIONS?\s*:\s*(.*)$", re.I | re.M)
 SAFETY_NOTICE = (
@@ -113,7 +191,14 @@ def positive_findings(a: Analysis, finding_ids: list[str] | None = None) -> list
         if f["status"] in ("suspected", "present") and not clinical.is_secondary(f)
     ]
     rejected = {fid for fid, rv in (a.reviews or {}).items() if rv.get("decision") == "rejected"}
-    fs = [f for f in fs if f["id"] not in rejected and f.get("category") != "density"]
+    # density is a breast property; a normal cell type identified on a blood film is not a condition to treat
+    fs = [
+        f
+        for f in fs
+        if f["id"] not in rejected
+        and f.get("category") != "density"
+        and not (f.get("category") == "cell" and f["status"] == "present")
+    ]
     if finding_ids:
         fs = [f for f in fs if f["id"] in finding_ids]
     confirmed = {fid for fid, rv in (a.reviews or {}).items() if rv.get("decision") == "confirmed"}
@@ -126,7 +211,7 @@ def conditions_for(findings: list[dict]) -> list[tuple[str, str]]:
     seen, out = set(), []
     for f in findings:
         n = clinical.name(f)
-        cond, query = TOPICS.get(n, (n.lower(), f"{n} management guideline"))
+        cond, query = TOPICS.get(n) or TOPICS.get(n.split(" (")[0], (n.lower(), f"{n} management guideline"))
         if cond not in seen:
             seen.add(cond)
             out.append((cond, query))
@@ -291,10 +376,9 @@ def build(brief: TreatmentBrief, db) -> dict:
             + "Write treatment and clinical-management information limited to these findings, using exactly these "
             "markdown headings and no others: "
             + "; ".join(f"'## {h}'" for h in headings)
-            + ". This is comprehensive clinical-management information for healthcare professionals and informed "
-            "patients: write every section in full, professional but plain language, as 2-4 short paragraphs or 4-8 "
-            "bullet points (about 100-200 words per section) with specific, concrete information, citing LIT/GDL/FDA items "
-            "for each clinical statement. Section guidance: 'Condition overview and clinical "
+            + ". This is clinical-management information for healthcare professionals and informed patients: write "
+            f"every section in professional but plain language, as {SECTION_LENGTH.get(brief.detail, SECTION_LENGTH['balanced'])}, "
+            "citing LIT/GDL/FDA items for each clinical statement. Section guidance: 'Condition overview and clinical "
             "significance' - what the condition is, typical causes and why it matters; 'Treatment objectives' - the goals "
             "of management; 'First-line and alternative treatment approaches' - guideline-recommended first-line care and "
             "alternatives when first-line care is unsuitable or fails; 'Medication classes and their clinical roles' - "

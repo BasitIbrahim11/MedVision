@@ -4,15 +4,57 @@ export type Detail = "short" | "balanced" | "detailed";
 export type EvidenceKind = "image" | "literature" | "guideline" | "unverified";
 export type Strength = "high" | "moderate" | "low" | "insufficient";
 
+export type Role = "admin" | "manager" | "standard" | "readonly";
+export type Permission =
+  | "dashboard.view"
+  | "studies.view"
+  | "studies.create"
+  | "studies.edit"
+  | "studies.delete"
+  | "analysis.view"
+  | "analysis.run"
+  | "diagnosis.view"
+  | "reports.view"
+  | "reports.create"
+  | "reports.delete"
+  | "findings.view"
+  | "findings.review"
+  | "comparisons.view"
+  | "comparisons.create"
+  | "comparisons.delete"
+  | "assistant.use"
+  | "treatment.view"
+  | "treatment.create"
+  | "treatment.delete"
+  | "knowledge.view"
+  | "history.view"
+  | "users.manage"
+  | "audit.view"
+  | "system.info"
+  | "system.utilization"
+  | "system.inference"
+  | "system.health"
+  | "system.configure"
+  | "records.shared"
+  | "records.all";
+
+export const SYSTEM_VIEWS: Permission[] = ["system.info", "system.utilization", "system.inference", "system.health"];
+
 export interface User {
   id: string;
   email: string;
   full_name: string;
-  role: "admin" | "clinician" | "researcher";
+  role: Role;
+  role_label: string;
   is_active: boolean;
   preferences: Record<string, unknown>;
   created_at: string;
   last_login_at: string | null;
+  must_change_password: boolean;
+  pending_approval: boolean;
+  permissions: Permission[];
+  overrides: { grant: Permission[]; revoke: Permission[] };
+  custom_permissions: boolean;
 }
 
 export interface Series {
@@ -37,11 +79,44 @@ export interface Study {
   modality: string;
   modality_source: string;
   body_part: string;
+  specimen: string;
   acquired_on: string;
   notes: string;
   created_at: string;
   series: Series[];
   warnings: string[];
+  analysis_status: "none" | "queued" | "running" | "completed" | "failed";
+  /** diagnostic workflow chosen from modality + body part + specimen, and whether its models are installed */
+  diagnosis: { workflow: string; title: string; supported: boolean; reason: string };
+}
+
+export type BatchKind = "analysis" | "report" | "diagnosis" | "treatment";
+export type BatchItemStatus = "queued" | "processing" | "completed" | "failed" | "skipped" | "cancelled";
+export interface BatchItem {
+  study_id: string;
+  title: string;
+  modality: string;
+  status: BatchItemStatus;
+  detail: string;
+  reused: boolean;
+  attempts: number;
+  analysis_id: string | null;
+  report_id: string | null;
+  treatment_id: string | null;
+  updated_at: string;
+}
+export interface Batch {
+  id: string;
+  kind: BatchKind;
+  status: "queued" | "running" | "completed" | "cancelled";
+  options: { detail?: string; reuse?: boolean };
+  cancel_requested: boolean;
+  created_at: string;
+  finished_at: string | null;
+  total: number;
+  done: number;
+  counts: Record<BatchItemStatus, number>;
+  items: BatchItem[];
 }
 
 export interface ImageLocator {
@@ -192,6 +267,8 @@ export interface DiagnosisCard {
   series_id: string;
   explanation: string;
   characteristics: string[];
+  /** general appearance of this finding type, shown when no region was outlined (not measured on the image) */
+  typical_appearance: string;
   info: AbnormalityInfo | null;
   abnormalities: DiagnosisAbnormality[];
   main_abnormality_id: string | null;
@@ -222,6 +299,8 @@ export interface DiagnosisView {
   no_abnormality: boolean;
   summary: string;
   negatives: { label: string }[];
+  /** evaluated finding types this analysis does not report (comma-separated), "" when none */
+  not_assessed: string;
   measurements: Measurement[];
   warnings: string[];
 }
@@ -327,6 +406,9 @@ export interface AnalysisSummary {
   n_suspected: number;
   n_urgent: number;
   supported: boolean | null;
+  /** Disease Diagnosis outcome: normal | abnormal | indeterminate | not_assessed */
+  assessment: string | null;
+  positive_findings: string[];
 }
 
 export interface SeriesInfo {
@@ -366,6 +448,9 @@ export interface ReportSection {
 export interface Report {
   id: string;
   analysis_id: string;
+  study_id?: string | null;
+  study_title?: string;
+  modality?: string;
   detail: Detail;
   status: "queued" | "running" | "completed" | "failed";
   error: string;
@@ -459,6 +544,7 @@ export interface ComparisonPair {
 export interface Comparison {
   id: string;
   analysis_ids: string[];
+  detail: Detail;
   status: "queued" | "running" | "completed" | "failed";
   error: string;
   result: {
@@ -481,6 +567,9 @@ export interface Comparison {
 export interface TreatmentBrief {
   id: string;
   analysis_id: string | null;
+  study_id?: string | null;
+  study_title?: string;
+  modality?: string;
   condition: string;
   detail: Detail;
   status: "queued" | "running" | "completed" | "failed";
@@ -549,4 +638,18 @@ export interface Region {
   slices?: number[] | null;
   location: string;
   status: string;
+}
+
+/** Image Analysis: non-diagnostic description of an image (GET /analyses/{id}/description). */
+export interface ImageDescription {
+  modality: { code: string; name: string; source: string; content_check: string | null };
+  characteristics: { label: string; value: string }[];
+  observations: string[];
+  structures: Structure[];
+  structures_note: string;
+  anatomy_localization_ids: string[];
+  measurements: { name: string; value: number; unit: string; method: string }[];
+  quality: { aspect: string; rating: "good" | "acceptable" | "limited"; text: string }[];
+  general_description: string;
+  scope: string;
 }

@@ -35,3 +35,46 @@ def audit(
     )
     db.commit()
     log.info("audit action=%s user=%s %s=%s", action, user_id, resource_type, resource_id)
+
+
+# ----------------------------------------------------------------------------- activity vs audit
+# User Activity: what people did with the application (sign-in/out, opening studies, running analyses, generating
+# reports, comparisons, summaries, questions). Audit Logs: security and governance events (accounts, roles,
+# permissions, sharing, sign-off, record modifications and deletions, failed sign-ins, system changes).
+AUDIT_PREFIXES = ("admin.", "system.", "share.")
+AUDIT_ACTIONS = {
+    "user.register",
+    "user.login_failed",
+    "user.login_rate_limited",
+    "user.register_rate_limited",
+    "user.password_change_failed",
+    "user.password_change_rate_limited",
+    "user.login_pending",
+    "user.password_changed",
+    "study.update",
+    "study.delete",
+    "analysis.delete",
+    "analysis.review",
+    "report.finalise",
+    "report.delete",
+    "comparison.delete",
+    "treatment.review",
+    "treatment.delete",
+    "conversation.delete",
+    "knowledge.ingest",
+    "record.shared_access",
+}
+
+
+def is_audit(action: str) -> bool:
+    return action in AUDIT_ACTIONS or action.startswith(AUDIT_PREFIXES)
+
+
+def kind_condition(kind: str):
+    """SQL condition selecting audit-log rows of one kind ("audit" or "activity")."""
+    from sqlalchemy import false, or_
+
+    cond = or_(
+        AuditLog.action.in_(AUDIT_ACTIONS), *[AuditLog.action.startswith(p) for p in AUDIT_PREFIXES], false()
+    )
+    return cond if kind == "audit" else ~cond

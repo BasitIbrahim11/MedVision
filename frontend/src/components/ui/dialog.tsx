@@ -53,7 +53,10 @@ function DialogContent({
       <DialogPrimitive.Popup
         data-slot="dialog-content"
         className={cn(
-          "fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 rounded-xl bg-popover p-4 text-sm text-popover-foreground ring-1 ring-foreground/10 duration-100 outline-none sm:max-w-sm data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+          // anchored to the top, not vertically centred: when a field or notice appears inside the dialog it grows
+          // downwards, so the control the user just used never moves under the pointer (a centred dialog re-centred
+          // on every height change and moved e.g. the modality select by up to 63 px between two clicks)
+          "fixed top-[max(1rem,6dvh)] left-1/2 z-50 grid max-h-[calc(100dvh-max(2rem,12dvh))] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 overflow-y-auto gap-4 rounded-2xl bg-popover bg-(image:--sheen) p-4 text-sm text-popover-foreground shadow-(--elev-3) ring-1 ring-foreground/10 duration-100 outline-none sm:max-w-sm data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
           className
         )}
         {...props}

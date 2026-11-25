@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.core.audit import audit
 from app.core.db import get_db
-from app.core.security import current_user, require_role
+from app.core.security import require_perm
 from app.db_models import KnowledgeSource, User
 from app.schemas.api import IngestIn
 from app.services import jobs
@@ -17,7 +17,7 @@ router = APIRouter(prefix="/api/knowledge", tags=["knowledge"])
 
 
 @router.get("/stats")
-def stats(_: User = Depends(current_user), db: Session = Depends(get_db)):
+def stats(_: User = Depends(require_perm("knowledge.view")), db: Session = Depends(get_db)):
     rows = db.execute(
         select(
             KnowledgeSource.source,
@@ -34,7 +34,7 @@ def sources(
     q: str | None = None,
     source: str | None = None,
     limit: int = 50,
-    _: User = Depends(current_user),
+    _: User = Depends(require_perm("knowledge.view")),
     db: Session = Depends(get_db),
 ):
     stmt = select(KnowledgeSource).order_by(KnowledgeSource.indexed_at.desc())
@@ -63,7 +63,7 @@ def search(
     q: str,
     detail: str = "balanced",
     live: bool = False,
-    _: User = Depends(current_user),
+    _: User = Depends(require_perm("knowledge.view")),
     db: Session = Depends(get_db),
 ):
     """Retrieval only (no generation) - shows exactly which passages an answer would be grounded in."""
@@ -83,7 +83,7 @@ def search(
 def ingest_pubmed(
     body: IngestIn,
     request: Request,
-    user: User = Depends(require_role("admin", "clinician")),
+    user: User = Depends(require_perm("system.configure")),  # changes the shared knowledge index
     db: Session = Depends(get_db),
 ):
     audit(db, "knowledge.ingest", user_id=user.id, request=request, query=body.query, n=body.max_results)

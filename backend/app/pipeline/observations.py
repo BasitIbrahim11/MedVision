@@ -38,7 +38,7 @@ def _technique(ctx: Context) -> list[str]:
     if s.ndim == 3:
         shape = s.image.shape
         out.append(
-            f"{kind.capitalize()} volume of {shape[2]} slices ({shape[0]} × {shape[1]} pixels per slice; voxel "
+            f"{kind[0].upper() + kind[1:]} volume of {shape[2]} slices ({shape[0]} × {shape[1]} pixels per slice; voxel "
             f"spacing {' × '.join(f'{v:.2f}' for v in s.spacing)} mm)."
         )
     else:
@@ -107,7 +107,11 @@ def _regions(ctx: Context) -> list[str]:
 
 def _measurements(ctx: Context) -> list[str]:
     skip = {"Right Lung projected area", "Left Lung projected area", "Cardiothoracic ratio"}
-    return [f"{m.name}: {m.value:g} {m.unit}." for m in ctx.measurements if m.name not in skip][:6]
+    return [
+        f"{m.name}: {m.value:g}{f' {m.unit}' if m.unit else ''}."
+        for m in ctx.measurements
+        if m.name not in skip
+    ][:6]
 
 
 def build(ctx: Context, supported: bool) -> list[str]:
@@ -116,6 +120,9 @@ def build(ctx: Context, supported: bool) -> list[str]:
         obs += _cxr(ctx)
     obs += _regions(ctx)
     obs += _measurements(ctx)
+    obs += ctx.cache.get(
+        "observation_notes", []
+    )  # e.g. why PET uptake is not given as SUV (pipeline.anatomy)
     if not supported:
         obs.append(
             "No disease-detection model is available for this image type, so no diagnostic findings are reported."

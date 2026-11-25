@@ -3,6 +3,7 @@
 import {
   BadgeCheck,
   ChevronDown,
+  ClipboardList,
   Crosshair,
   LoaderCircle,
   Pill as PillIcon,
@@ -14,12 +15,14 @@ import { useState } from "react";
 import { GroundedText } from "@/components/medvision/grounded-text";
 import { StudyViewer } from "@/components/medvision/study-viewer";
 import {
+  ExportButtons,
   fmtDate,
   JobStatus,
   Notice,
   PageHeader,
   Pill,
 } from "@/components/medvision/primitives";
+import { useReadyNotice } from "@/components/medvision/providers";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -30,6 +33,7 @@ import { cn } from "@/lib/utils";
 export default function BriefPage() {
   const { id } = useParams<{ id: string }>();
   const { data: brief } = usePolling<TreatmentBrief>(`/treatment/${id}`);
+  useReadyNotice(brief?.status, "Treatment summary");
   const { data: analysis } = useApi<Analysis>(
     brief?.analysis_id ? `/analyses/${brief.analysis_id}` : null,
   );
@@ -43,6 +47,7 @@ export default function BriefPage() {
   return (
     <>
       <PageHeader
+        back={{ href: "/treatment?fresh=1", label: "Treatment" }}
         icon={Stethoscope}
         title={`Clinical management: ${brief.condition}`}
         description={
@@ -58,14 +63,17 @@ export default function BriefPage() {
           </span>
         }
         actions={
-          analysis ? (
-            <Button
-              variant="outline"
-              render={<Link href={`/diagnosis?study=${analysis.study_id}`} />}
-            >
-              <Crosshair /> Findings on the image
+          <>
+            <Button variant="outline" render={<Link href="/treatment/summaries" />}>
+              <ClipboardList /> All Treatment and Clinical Management
             </Button>
-          ) : null
+            {analysis && (
+              <Button variant="outline" render={<Link href={`/diagnosis?study=${analysis.study_id}`} />}>
+                <Crosshair /> Findings on the image
+              </Button>
+            )}
+            {brief.status === "completed" && <ExportButtons base={`/api/treatment/${brief.id}`} />}
+          </>
         }
       />
       {brief.status === "failed" && (

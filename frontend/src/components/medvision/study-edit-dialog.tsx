@@ -17,12 +17,15 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { api } from "@/lib/api";
-import { MODALITIES } from "@/lib/modalities";
+import { SPECIMEN_MODALITIES, SPECIMENS } from "@/lib/modalities";
 import type { Study } from "@/lib/types";
-import { NativeSelect } from "./native-select";
+import { BodyPartPicker } from "./body-part-picker";
+import { ModalityOptions, NativeSelect, SpecimenOptions } from "./native-select";
 import { Notice } from "./primitives";
 
-type Form = Pick<Study, "title" | "notes" | "modality" | "body_part" | "patient_ref" | "acquired_on">;
+type Form = Pick<Study, "title" | "notes" | "modality" | "body_part" | "specimen" | "patient_ref" | "acquired_on">;
+
+const SPECIMENS_SET = new Set(SPECIMENS);
 
 function initial(s: Study): Form {
   return {
@@ -30,6 +33,7 @@ function initial(s: Study): Form {
     notes: s.notes ?? "",
     modality: s.modality,
     body_part: s.body_part ?? "",
+    specimen: s.specimen ?? "",
     patient_ref: s.patient_ref ?? "",
     acquired_on: s.acquired_on ?? "",
   };
@@ -43,8 +47,10 @@ export function StudyEditDialog({ study, onSaved }: { study: Study; onSaved: (s:
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState<Form>(() => initial(study));
   const [saving, setSaving] = useState(false);
-  const set = (k: keyof Form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
-    setForm((f) => ({ ...f, [k]: e.target.value }));
+  const set = (k: keyof Form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+    const value = e.target.value; // read during the event, not later inside the updater
+    setForm((f) => ({ ...f, [k]: value }));
+  };
   const titleError = !form.title.trim() ? "A title is required." : form.title.length > 255 ? "At most 255 characters." : "";
   const changed = (Object.keys(form) as (keyof Form)[]).filter((k) => form[k] !== initial(study)[k]);
 
@@ -97,17 +103,28 @@ export function StudyEditDialog({ study, onSaved }: { study: Study; onSaved: (s:
             <div className="space-y-1.5">
               <Label htmlFor="edit-modality">Modality</Label>
               <NativeSelect id="edit-modality" value={form.modality} onChange={set("modality")}>
-                {MODALITIES.map((m) => (
-                  <option key={m.code} value={m.code}>
-                    {m.name}
-                  </option>
-                ))}
+                <ModalityOptions />
               </NativeSelect>
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="edit-body">Body part</Label>
-              <Input id="edit-body" value={form.body_part} onChange={set("body_part")} maxLength={64} placeholder="e.g. chest, brain" />
+              <BodyPartPicker
+                key={form.modality}
+                id="edit-body"
+                modality={form.modality}
+                value={form.body_part}
+                onChange={(v) => setForm((f) => ({ ...f, body_part: v }))}
+              />
             </div>
+            {SPECIMEN_MODALITIES.has(form.modality) && (
+              <div className="space-y-1.5 sm:col-span-2">
+                <Label htmlFor="edit-specimen">Specimen / sample type</Label>
+                <NativeSelect id="edit-specimen" value={form.specimen} onChange={set("specimen")}>
+                  <SpecimenOptions />
+                  {form.specimen && !SPECIMENS_SET.has(form.specimen) && <option value={form.specimen}>{form.specimen}</option>}
+                </NativeSelect>
+              </div>
+            )}
             <div className="space-y-1.5">
               <Label htmlFor="edit-ref">Patient reference</Label>
               <Input id="edit-ref" value={form.patient_ref} onChange={set("patient_ref")} maxLength={64} placeholder="No identifiers" />

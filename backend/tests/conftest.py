@@ -30,6 +30,8 @@ def isolated_env(tmp_path, monkeypatch):
     monkeypatch.setenv("MEDVISION_STORAGE_KEY", base64.b64encode(secrets.token_bytes(32)).decode())
     monkeypatch.setenv("MEDVISION_JWT_SECRET", secrets.token_urlsafe(48))
     monkeypatch.setenv("MEDVISION_ALLOWED_ORIGINS", '["http://testserver"]')
+    # most tests sign up several users directly; the approval workflow has its own tests (test_rbac.py)
+    monkeypatch.setenv("MEDVISION_REGISTRATION_REQUIRES_APPROVAL", "false")
     _clear_caches()
     yield
     _clear_caches()
@@ -51,6 +53,9 @@ def _clear_caches():
     ):
         fn.cache_clear()
     storage._cache.items.clear()
+    from app.core import ratelimit
+
+    ratelimit.clear_memory()
 
 
 @pytest.fixture
@@ -64,9 +69,14 @@ def client():
 
 
 def register(client, email="admin@example.org", name="Ada Admin", password="correct-horse-1"):
+    """Register an account and, unless it awaits approval, sign in as it (registration never signs in)."""
     r = client.post("/api/auth/register", json={"email": email, "full_name": name, "password": password})
     assert r.status_code == 201, r.text
-    return r.json()
+    user = r.json()
+    if not user["pending_approval"]:
+        login = client.post("/api/auth/login", json={"email": email, "password": password})
+        assert login.status_code == 200, login.text
+    return user
 
 
 @pytest.fixture

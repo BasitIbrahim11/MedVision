@@ -5,8 +5,9 @@ from __future__ import annotations
 
 import json
 
-from app.ai.registry import MODALITY_SUPPORT, MODEL_CARDS, evaluation
-from eval_common import ROOT
+from app.ai.registry import MODEL_CARDS, evaluation
+from app.pipeline import routing
+from eval_common import EVAL_DIR, ROOT
 
 
 def fmt(v) -> str:
@@ -19,6 +20,43 @@ def fmt(v) -> str:
     return str(v)
 
 
+KEYS = (
+    "accuracy",
+    "balanced_accuracy",
+    "macro_auroc",
+    "dice_mean",
+    "iou_mean",
+    "lesion_detected_rate",
+    "map50",
+)
+
+
+def summary_lines(metrics: dict) -> list[str]:
+    """Headline figures per evaluated split (full per-class metrics stay in data/evaluations)."""
+    lines = []
+    if "per_category_test" in metrics:  # chest disease classifier v2
+        for c, v in metrics["per_category_test"].items():
+            lines.append(
+                f"test {c}: AUROC {fmt(v.get('auroc'))}, sensitivity {fmt(v['sensitivity'])}, specificity "
+                f"{fmt(v['specificity'])}, precision {fmt(v['precision'])} (positives {v['n_pos']})"
+            )
+        lines.append(f"reported categories: {', '.join(metrics['reported_categories'])}")
+        for k, v in metrics.get("external", {}).items():
+            lines.append(f"external {k}: {fmt({kk: vv for kk, vv in v.items() if not isinstance(vv, dict)})}")
+        return lines
+    for split, m in metrics.items():
+        if split == "train_log" or split.startswith("validation") or not isinstance(m, dict):
+            continue
+        head = ", ".join(f"{k.replace('_', ' ')} {fmt(m[k])}" for k in KEYS if m.get(k) is not None)
+        if "abnormal_vs_normal" in m:
+            a = m["abnormal_vs_normal"]
+            head += f"; abnormal vs normal: sensitivity {fmt(a['sensitivity'])}, specificity {fmt(a['specificity'])}, AUROC {fmt(a['auroc'])}"
+        if "abstention" in m:
+            head += f"; decided {fmt(m['abstention']['coverage'])} of images, accuracy when decided {fmt(m['abstention']['accuracy_when_decided'])}"
+        lines.append(f"{split} (n = {m.get('n', m.get('n_images'))}): {head}")
+    return lines
+
+
 def main() -> None:
     out = [
         "# Model cards",
@@ -29,13 +67,18 @@ def main() -> None:
         'No model listed here is clinically validated or regulatory-cleared. "Published" figures are '
         'quoted from the authors; "Independent evaluation" figures were produced by MedVision\'s scripts.',
         "",
-        "## Modality coverage",
+        "## Capability matrix",
         "",
-        "| Code | Modality | Installed models |",
-        "|---|---|---|",
+        "Generated from `pipeline/routing.capabilities()` (the same table the router uses and the Settings page "
+        "shows): **yes** = models installed and independently evaluated; **partial** = see the note in the app; "
+        "**no** = not available.",
+        "",
+        "| Modality | Workflow | " + " | ".join(f.replace("_", " ") for f in routing.FEATURES) + " |",
+        "|---|---|" + "---|" * len(routing.FEATURES),
     ]
-    for code, m in MODALITY_SUPPORT.items():
-        out.append(f"| {code} | {m['name']} | {', '.join(m['models']) or '— (declined as unsupported)'} |")
+    for r in routing.capabilities():
+        cells = " | ".join(r["features"][f][0] for f in routing.FEATURES)
+        out.append(f"| {r['code']} {r['modality']} | {r['scope'] or '—'} | {cells} |")
     for c in MODEL_CARDS:
         ev = evaluation(c["id"])
         out += [
@@ -52,7 +95,11 @@ def main() -> None:
             f"* **Reference:** {c['citation']}",
             f"* **Published performance:** {c['published_performance']}",
         ]
-        if ev:
+        if ev and "split" in ev:  # specialist / v2 evaluations: concise per-split summary
+            out.append(f"* **Independent evaluation:** {ev['dataset']} n = {ev['n']}")
+            out.append(f"  * split: {ev['split']}")
+            out += [f"  * {line}" for line in summary_lines(ev["metrics"])]
+        elif ev:
             out.append(
                 f"* **Independent evaluation:** {ev.get('dataset')} (n = {ev.get('n')}; independent of "
                 f"training data: {'yes' if ev.get('independent_of_training_data') else 'NO'})"
@@ -65,6 +112,18 @@ def main() -> None:
                 out.append(f"  * _{n}_")
         else:
             out.append("* **Independent evaluation:** none performed")
+        scan = c.get("scan_evaluation_file") and EVAL_DIR / c["scan_evaluation_file"]
+        if scan and scan.exists():  # whole-volume models: the clinical figures are per scan in 3D
+            m = json.loads(scan.read_text())["metrics"]
+            out.append(
+                f"* **Per-scan evaluation (3D, whole volumes):** {m['operating_point']}; deployed: {m['deployed']}"
+            )
+            for split in ("validation", "test", "test_fresh_patients_not_seen_in_v1"):
+                if m.get(split):
+                    out.append(
+                        f"  * {split.replace('_', ' ')}: "
+                        + ", ".join(f"{k.replace('_', ' ')} {fmt(v)}" for k, v in m[split].items())
+                    )
         out.append("* **Limitations:**")
         out += [f"  * {lim}" for lim in c["limitations"]]
     (ROOT / "docs" / "MODEL_CARDS.md").write_text("\n".join(out) + "\n")

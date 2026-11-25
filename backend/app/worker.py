@@ -13,12 +13,12 @@ import logging
 import sys
 import threading
 
-from rq import Queue, SimpleWorker, Worker
+from rq import Queue, SimpleWorker
 from sqlalchemy import select
 
 from app.core.db import init_db, session_scope
 from app.db_models import Analysis, Comparison, Message, Report, TreatmentBrief
-from app.services import jobs, knowledge_ingest, retention
+from app.services import batch, jobs, knowledge_ingest, retention, telemetry
 
 log = logging.getLogger("medvision.worker")
 
@@ -51,6 +51,23 @@ def recover(queue: str) -> None:
                     log.info("re-queued stale message %s", msg.id)
 
 
+IDLE_RELEASE_S = 60  # an idle vision worker gives the card back to the LLM after this long
+
+
+def release_idle_gpu() -> None:
+    import time
+
+    from app.ai.manager import get_manager
+
+    while True:
+        time.sleep(15)
+        try:
+            if not jobs.vision_busy():
+                get_manager().offload_idle(IDLE_RELEASE_S)
+        except Exception:  # noqa: BLE001 - never let the housekeeping thread die
+            log.exception("idle GPU release failed")
+
+
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     queue = sys.argv[1] if len(sys.argv) > 1 else "vision"
@@ -59,8 +76,14 @@ def main() -> None:
     init_db()
     recover(queue)
     if queue == "vision":
+        batch.recover()
+    telemetry.start_heartbeat(queue)
+    if queue == "vision":
         threading.Thread(target=retention.loop, daemon=True, name="retention").start()
-        Worker([queue], connection=jobs.redis_conn()).work(with_scheduler=False)
+        threading.Thread(target=release_idle_gpu, daemon=True, name="gpu-idle").start()
+        # Jobs run in this process (no fork per job), so loaded models stay cached between analyses and batch items;
+        # the GPU is released when the worker is idle. Measured: see docs/EVALUATION.md (GPU and inference).
+        SimpleWorker([queue], connection=jobs.redis_conn()).work(with_scheduler=False)
         return
     # LLM queue: jobs run in this process (no fork per job) so the embedder and HTTP connection pools stay
     # warm. Measured before this change: every question re-loaded the embedding model (~4 s) in a fresh fork.
